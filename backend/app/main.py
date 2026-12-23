@@ -18,7 +18,14 @@ PERMS = {
     "audit.read": {"Super Admin", "Admin", "Finance", "Analyst"},
     "read": set(ROLES),
 }
-SESSION_HOURS = 12
+SESSION_HOURS = 12          # absolute limit from sign-in
+IDLE_HOURS = 2              # sliding: each call moves the deadline; unused for 2 h -> signed out
+FONTS = "https://fonts.googleapis.com https://fonts.gstatic.com"
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+       "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+SEC_HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+               "Strict-Transport-Security": "max-age=31536000; includeSubDomains", "X-Frame-Options": "DENY"}
 
 
 def hash_pw(pw: str) -> str:
@@ -36,7 +43,20 @@ def check_pw(pw: str, stored: str) -> bool:
 def create_app(db_url=None):
     eng = db.make_engine(db_url)
     seed(eng)
-    app = FastAPI(title="LoopVib Autopilot")
+    prod = bool(os.environ.get("AUTOPILOT_SERVE"))
+    app = FastAPI(title="LoopVib Autopilot", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if prod else {}))
+
+    @app.middleware("http")
+    async def harden(request, call_next):
+        try:
+            resp = await call_next(request)
+        except Exception:   # never send a stack trace or internal text
+            import logging; logging.getLogger("autopilot").exception("unhandled")
+            from fastapi.responses import JSONResponse
+            resp = JSONResponse({"detail": "Something went wrong. Try again."}, status_code=500)
+        for k, v in SEC_HEADERS.items():
+            resp.headers.setdefault(k, v)
+        return resp
     app.state.eng = eng
 
     def audit(c, uid, action, target="", detail=None, ok=True):
@@ -51,10 +71,19 @@ def create_app(db_url=None):
         if not tok:
             raise HTTPException(401, "sign in")
         th = hashlib.sha256(tok.encode()).hexdigest()
-        with eng.connect() as c:
+        now = datetime.utcnow()
+        try:   # the token starts with its sign-in time; it cannot be changed without breaking the hash
+            issued = datetime.utcfromtimestamp(int(tok.split(".", 1)[0]))
+        except (ValueError, OverflowError, OSError):
+            issued = None
+        with eng.begin() as c:
             row = c.execute(select(db.users).join(db.sessions, db.sessions.c.user_id == db.users.c.id)
                             .where(db.sessions.c.token_hash == th,
-                                   db.sessions.c.expires_at > datetime.utcnow())).mappings().first()
+                                   db.sessions.c.expires_at > now)).mappings().first()
+            if row and (issued is None or now - issued > timedelta(hours=SESSION_HOURS)):
+                c.execute(db.sessions.delete().where(db.sessions.c.token_hash == th)); row = None
+            elif row:   # slide the idle deadline
+                c.execute(update(db.sessions).where(db.sessions.c.token_hash == th).values(expires_at=now + timedelta(hours=IDLE_HOURS)))
         if not row or not row["active"]:
             raise HTTPException(401, "session expired")
         return dict(row)
@@ -78,12 +107,17 @@ def create_app(db_url=None):
         """Creates the first Super Admin once; refused after that."""
         if len(b.password) < 12:
             raise HTTPException(400, "password must be 12+ characters")
-        with eng.begin() as c:
-            if c.execute(select(func.count()).select_from(db.users)).scalar():
-                raise HTTPException(409, "already set up")
-            uid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
+        from sqlalchemy.exc import IntegrityError
+        try:
+            with eng.begin() as c:
+                if c.execute(select(func.count()).select_from(db.users)).scalar():
+                    raise HTTPException(409, "already set up")
+                c.execute(db.settings.insert().values(key="setup_done", value=True))   # primary key: a second, racing call fails here
+                uid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
                                                      role="Super Admin", active=True)).inserted_primary_key[0]
-            audit(c, uid, "setup.owner")
+                audit(c, uid, "setup.owner")
+        except IntegrityError:
+            raise HTTPException(409, "already set up")
         return {"ok": True}
 
     @app.post("/login")
@@ -105,9 +139,9 @@ def create_app(db_url=None):
                 audit(c2, None, "login.failed", b.email.lower(), ok=False)
             raise HTTPException(401, "wrong email or password")
         with eng.begin() as c:
-            tok = secrets.token_urlsafe(32)
+            tok = f"{int(__import__('time').time())}.{secrets.token_urlsafe(32)}"
             c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
-                      user_id=u["id"], expires_at=datetime.utcnow() + timedelta(hours=SESSION_HOURS)))
+                      user_id=u["id"], expires_at=datetime.utcnow() + timedelta(hours=IDLE_HOURS)))
             audit(c, u["id"], "login")
         return {"token": tok, "role": u["role"]}
 
