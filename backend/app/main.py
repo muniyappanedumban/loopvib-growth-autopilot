@@ -1,5 +1,6 @@
 """Autopilot backend: sign-in, roles, posts, approvals, publishing jobs, audit log."""
 import hashlib, hmac, os, secrets
+import re
 from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, HTTPException, Header, Request
 from pydantic import BaseModel
@@ -611,6 +612,61 @@ def create_app(db_url=None):
                 c.execute(db.settings.insert().values(key="trend_calendar", value=days))
             audit(c, u["id"], "trends.calendar", detail={"days": len(days)})
         return {"days": len(days)}
+
+    class TrendIn(BaseModel):
+        title: str; source_url: str; published: str; evidence: str; scope: str
+        place: str = ""; audience: str = ""; topic: str = ""; relevance: dict = {}; decision: str = "monitor"
+
+    class TrendUpd(BaseModel):
+        decision: str | None = None; campaign_auto_id: int | None = None; outcome: str | None = None
+
+    def _trend_row(r):
+        d = dict(r._mapping); age = (datetime.utcnow().date() - d["published"]).days
+        d["published"] = d["published"].isoformat(); d["age_days"] = age; d["stale"] = age > 180
+        for k in ("created_at", "updated_at"):
+            d[k] = d[k] and str(d[k])
+        return d
+
+    @app.post("/trend-items")
+    def add_trend(b: TrendIn, u=Depends(need("post.write"))):
+        from datetime import date as _d
+        if not re.match(r"https?://", b.source_url or ""):
+            raise HTTPException(422, "a source link is required")
+        try:
+            pub = _d.fromisoformat(b.published)
+        except ValueError:
+            raise HTTPException(422, "published date YYYY-MM-DD is required")
+        if pub > datetime.utcnow().date():
+            raise HTTPException(422, "published date is in the future")
+        if b.evidence not in ("verified", "reported", "forecast", "assumption") or b.scope not in ("india", "state", "city", "international") \
+                or b.decision not in ("test", "monitor", "ignore") or not b.title.strip():
+            raise HTTPException(422, "evidence, scope, decision or title not valid")
+        if b.scope in ("state", "city") and not b.place.strip():
+            raise HTTPException(422, "name the state or city")
+        rel = {k: max(0, min(3, int(b.relevance.get(k, 0)))) for k in ("lv", "dendo", "nxa")}
+        with eng.begin() as c:
+            tid = c.execute(db.trend_items.insert().values(title=b.title.strip()[:200], source_url=b.source_url[:500], published=pub,
+                            evidence=b.evidence, scope=b.scope, place=b.place[:80], audience=b.audience[:200], topic=b.topic[:60],
+                            relevance=rel, decision=b.decision, created_by=u["id"])).inserted_primary_key[0]
+            audit(c, u["id"], "trend.add", target=str(tid))
+        return {"id": tid}
+
+    @app.get("/trend-items")
+    def list_trends(u=Depends(need("read"))):
+        with eng.connect() as c:
+            return [_trend_row(r) for r in c.execute(select(db.trend_items).order_by(db.trend_items.c.published.desc()))]
+
+    @app.post("/trend-items/{tid}")
+    def update_trend(tid: int, b: TrendUpd, u=Depends(need("post.write"))):
+        vals = {k: v for k, v in b.model_dump().items() if v is not None}
+        if "decision" in vals and vals["decision"] not in ("test", "monitor", "ignore"):
+            raise HTTPException(422, "decision is test, monitor or ignore")
+        vals["updated_at"] = datetime.utcnow()
+        with eng.begin() as c:
+            if not c.execute(update(db.trend_items).where(db.trend_items.c.id == tid).values(**vals)).rowcount:
+                raise HTTPException(404, "no such trend")
+            audit(c, u["id"], "trend.update", target=str(tid), detail={k: v for k, v in vals.items() if k != "updated_at"})
+            return _trend_row(c.execute(select(db.trend_items).where(db.trend_items.c.id == tid)).first())
 
     @app.get("/reports")
     def reports(period: str = "weekly", fmt: str = "json", u=Depends(need("read"))):

@@ -126,6 +126,24 @@ comments = Table("comments", metadata,
     Column("replied_by", Integer))
 
 
+trend_items = Table("trend_items", metadata,   # one researched trend: source + date always, facts kept apart from forecasts
+    Column("id", Integer, primary_key=True),
+    Column("title", String(200), nullable=False),
+    Column("source_url", String(500), nullable=False),
+    Column("published", Date, nullable=False),
+    Column("evidence", String(20), nullable=False),        # verified|reported|forecast|assumption
+    Column("scope", String(20), nullable=False),           # india|state|city|international
+    Column("place", String(80), nullable=False, default=""),
+    Column("audience", String(200), nullable=False, default=""),
+    Column("topic", String(60), nullable=False, default=""),
+    Column("relevance", JSON, nullable=False),              # {"lv":0-3,"dendo":0-3,"nxa":0-3}
+    Column("decision", String(10), nullable=False),        # test|monitor|ignore
+    Column("campaign_auto_id", Integer),
+    Column("outcome", Text),
+    Column("created_by", Integer, nullable=False),
+    Column("created_at", DateTime, server_default=func.now(), nullable=False),
+    Column("updated_at", DateTime))
+
 campaigns_auto = Table("campaigns_auto", metadata,
     Column("id", Integer, primary_key=True),
     Column("brand_id", String(20), ForeignKey("brands.id"), nullable=False),

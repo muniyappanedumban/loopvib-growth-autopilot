@@ -181,6 +181,10 @@ def ollama_write(brand, topic, city, lang, goal, offer, url=None, timeout=60):
     bad = re.compile(r"guarantee|100%|free forever|lifetime|no\.?\s?1 in|unlock|elevate|seamless|delve|game.?changer|revolutioni[sz]e|as an ai", re.I)
     if len(posts) < len(PLATFORMS) // 2 or any(bad.search(v) for v in posts.values()):
         return None
+    # meaning guard: the brand name and every number in the offer (prices, %) must come through unchanged
+    keep = [b["name"]] + re.findall(r"\d+(?:[.,]\d+)?", offer or "")
+    if any(k not in v for v in posts.values() for k in keep if k):
+        return None
     return {"source": "ollama", "posts": posts}
 
 

@@ -55,3 +55,28 @@ def test_trends_api_and_planner_uses_calendar(tmp_path):
     with eng.connect() as k:
         caps = [r[0] for r in k.execute(select(db.post_versions.c.caption))]
     assert any("Test Fest" in x for x in caps)
+
+
+def test_offer_numbers_and_name_kept(monkeypatch):
+    import urllib.request as U
+    posts = {p: "Dendo: get 20% off" for p in assets.PLATFORMS}
+    class R(io.BytesIO):
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+    def fake(req, timeout): return R(json.dumps({"response": json.dumps(posts)}).encode())
+    monkeypatch.setattr(U, "urlopen", fake)
+    assert assets.ollama_write("dendo", "t", "Chennai", "Tamil", "", "20% off", url="http://x")["source"] == "ollama"
+    assert assets.ollama_write("dendo", "t", "Chennai", "Tamil", "", "25% off", url="http://x") is None
+
+
+def test_trend_items(tmp_path):
+    app, eng, c, h = env(tmp_path)
+    ok = {"title": "Voice use rising", "source_url": "https://example.org/r", "published": "2026-12-01", "evidence": "reported",
+          "scope": "state", "place": "Tamil Nadu", "relevance": {"lv": 3, "dendo": 9}, "decision": "test"}
+    tid = c.post("/trend-items", json=ok, headers=h).json()["id"]
+    for bad in ({"source_url": "none"}, {"published": "2099-01-01"}, {"evidence": "sure"}, {"place": ""}):
+        assert c.post("/trend-items", json={**ok, **bad}, headers=h).status_code == 422
+    it = c.get("/trend-items", headers=h).json()[0]
+    assert it["relevance"] == {"lv": 3, "dendo": 3, "nxa": 0} and it["stale"] is False
+    u = c.post(f"/trend-items/{tid}", json={"outcome": "2 posts, real reach in report", "decision": "monitor"}, headers=h).json()
+    assert u["decision"] == "monitor" and u["outcome"].startswith("2 posts")
