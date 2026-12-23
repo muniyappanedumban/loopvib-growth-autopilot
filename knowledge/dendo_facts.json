@@ -1,0 +1,202 @@
+{
+ "what-is-dendo": {
+  "text": "Dendo is a delivery platform with separate apps for customers, restaurants and shops, and delivery riders. It covers food, grocery and parcel delivery, with pharmacy and online shopping sections also supported.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "three-apps": {
+  "text": "Dendo has three apps: the customer app for ordering, the vendor app for restaurants and shops to run their orders, and the delivery app for riders.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "delivery-zones": {
+  "text": "Dendo works area by area. Every restaurant, rider and order belongs to a delivery zone, and the app shows what can be delivered to your address.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "how-to-order": {
+  "text": "In the Dendo customer app you pick a restaurant or shop, add items to your cart and place the order. The restaurant accepts and prepares it, a rider picks it up, and it is delivered to your door.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "order-stages": {
+  "text": "Every Dendo order moves through clear steps: placed, accepted, being prepared, handed to the rider, on the way, and delivered.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "take-away": {
+  "text": "Besides home delivery, Dendo supports take-away orders that you collect from the restaurant yourself.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "scheduled-orders": {
+  "text": "Dendo lets customers schedule an order for later instead of ordering for right now.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "payment-options": {
+  "text": "Dendo customers can pay online or choose cash on delivery where it is available. An online payment is confirmed before the restaurant is told about the order.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "wallet": {
+  "text": "Dendo has a customer wallet. You can pay from it, or split a payment between the wallet and another method.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "refunds": {
+  "text": "If a Dendo order is cancelled or refunded, the refund goes back through the order's payment path or to the customer wallet.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "food-menus": {
+  "text": "Food menus on Dendo show dishes with their options and sizes. Each dish is available during its serving hours, and checkout follows those hours.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "grocery-and-pharmacy": {
+  "text": "Grocery and shop items on Dendo show live stock. The pharmacy section supports prescription orders.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "parcel-booking": {
+  "text": "Dendo Parcel is a point-to-point courier with no shop involved. You pick a parcel type, enter your pickup address and the receiver's details, and choose whether the sender or the receiver pays the delivery charge.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "parcel-tracking": {
+  "text": "With Dendo Parcel you can track the rider live, first on the way to the pickup and then on the way to the receiver, with an arrival estimate.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "masked-calls": {
+  "text": "Dendo can connect customers and riders through a masked call, so neither side sees the other's real phone number.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "live-tracking": {
+  "text": "The Dendo customer app has a tracking screen showing the order's progress and the rider on the way.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "delivery-vehicle": {
+  "text": "Riders on Dendo are matched to orders by vehicle type, and customers may be able to pick a delivery vehicle at checkout.",
+  "source": "dendo-backend-php/docs/DENDO-FEATURE-TESTING-GUIDE.md"
+ },
+ "ratings-reviews": {
+  "text": "After delivery, Dendo customers can rate the items they ordered and the rider. Restaurant ratings are built from these reviews.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "in-app-chat": {
+  "text": "Dendo has in-app chat between customers, restaurants and riders about an order.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "coupons": {
+  "text": "Dendo offers coupons for each section, such as food or grocery. Coupons cannot be stacked, and a cancelled order does not use up a coupon.",
+  "source": "dendo-backend-php/docs/DENDO-FEATURE-TESTING-GUIDE.md"
+ },
+ "customer-membership": {
+  "text": "Dendo has a customer membership plan. You can hold one active membership at a time, and it can renew automatically if you opt in.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "restaurant-onboarding": {
+  "text": "Restaurants and shops join Dendo by registering in the vendor app with at least one licence document, such as GST or FSSAI. Admin reviews each store before it goes live, and a store pauses automatically if its licence expires.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "vendor-otp-login": {
+  "text": "The Dendo vendor app uses phone number and one-time code sign-in, with no password needed. Owners, outlet login numbers and staff can all sign in this way.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "vendor-plans": {
+  "text": "Restaurants on Dendo can work on either a commission plan or a subscription plan. Subscription plans can renew automatically.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "store-hours": {
+  "text": "Restaurants on Dendo set their opening schedule, and customers see live open or closed status.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "handover-code": {
+  "text": "Dendo supports a pickup handover check: the rider reads a short code to the restaurant, which enters it to confirm the right rider is collecting the order. Admin can switch this check on or off.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "become-a-rider": {
+  "text": "Delivery riders work through the Dendo delivery app, in their own zone, and sign in with their phone number and a one-time code.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "rider-earnings": {
+  "text": "Dendo riders earn for each delivery, and the money goes to their in-app earnings wallet. Admin can also run incentive plans that reward riders for reaching targets.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "rider-safety-sos": {
+  "text": "The Dendo delivery app has an SOS option. Each rider can have an emergency contact saved, and admin sets a default SOS number for the app to dial.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "rider-navigation": {
+  "text": "The Dendo delivery app shares the rider's location while they are on a delivery and gives in-app directions to the pickup and drop points.",
+  "source": "dendo-backend-php/docs/DENDO-FEATURE-TESTING-GUIDE.md"
+ },
+ "no-rider-alerts": {
+  "text": "If Dendo is still searching for a rider for your order, the app keeps the customer and the restaurant updated. If no rider is found in time, the order is cancelled and refunded.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "restaurant-no-accept": {
+  "text": "If a restaurant never accepts an order, Dendo can cancel it automatically and refund the customer.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "food-passport": {
+  "text": "The Dendo customer app has a Food Passport with badges for the food categories you order, and your best badge can show as a title under your name.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "share-a-dish": {
+  "text": "On Dendo you can share a link to any dish with a friend straight from the dish page.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "only-few-left": {
+  "text": "Dendo restaurants can set today's stock for a dish, and customers see an \"Only X left\" badge when it is running low.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "bring-dendo-to-my-area": {
+  "text": "If Dendo does not deliver to your area yet, you can send a request from the app asking Dendo to come to your area.",
+  "source": "dendo-backend-php/app/CentralLogics/DendoCatalogue.php"
+ },
+ "customer-sign-up": {
+  "text": "The Dendo customer app has sign-up and sign-in screens with code verification, plus a short new-user setup step after signing up.",
+  "source": "dendo-user/lib/features/auth/screens/sign_up_screen.dart"
+ },
+ "register-a-store-from-customer-app": {
+  "text": "You can start registering a restaurant or shop, or sign up as a delivery rider, straight from the Dendo customer app.",
+  "source": "dendo-user/lib/features/auth/screens/store_registration_screen.dart"
+ },
+ "vendor-kyc": {
+  "text": "A restaurant registering on Dendo gives its GST and FSSAI numbers and uploads both certificates as separate documents. The store waits for admin approval before customers can see it.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "rider-registration-steps": {
+  "text": "Riders sign up in the Dendo delivery app in two steps. Step one is a profile photo, name, phone and an optional emergency contact. Step two is gender, work zone, vehicle type, an identity document with photos, and accepting the terms.",
+  "source": "dendo-delivery/docs/rider-registration.md"
+ },
+ "rider-approval": {
+  "text": "After a rider submits the registration, Dendo admin reviews it, and the rider can sign in once approved. If an application is declined, the rider is told the reason.",
+  "source": "dendo-delivery/docs/rider-registration.md"
+ },
+ "rider-re-kyc": {
+  "text": "The Dendo delivery app has a re-KYC screen so riders can update their identity documents when asked.",
+  "source": "dendo-delivery/lib/features/re_kyc/screens/re_kyc_screen.dart"
+ },
+ "rider-inclusive": {
+  "text": "Dendo rider registration records whether the rider is physically challenged, and admin incentive plans can target particular groups of riders.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "rider-help-desk": {
+  "text": "The Dendo delivery app has a Help section where riders can pick an issue, raise a ticket, follow its progress and ask for a call back.",
+  "source": "dendo-delivery/lib/features/help/screens/help_home_screen.dart"
+ },
+ "customer-support": {
+  "text": "The Dendo customer app has a Support screen and an FAQ page, and you can report a problem from your order.",
+  "source": "dendo-user/lib/features/support/screens/support_screen.dart"
+ },
+ "rider-app-sections": {
+  "text": "The Dendo delivery app has sections for orders, earnings and wallet, cash in hand, rate card, incentives, targets, performance, working hours, shifts, a demand heatmap and zone-switch requests.",
+  "source": "dendo-delivery/lib/features"
+ },
+ "plan-names": {
+  "text": "Dendo's plan and fee names include the restaurant Commission plan, the restaurant Subscription plan, the customer membership, delivery charge and platform fee. Admin sets all amounts.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "loyalty-referral": {
+  "text": "The Dendo customer app has loyalty points and a Refer and Earn screen for inviting friends.",
+  "source": "dendo-user/lib/features/refer_and_earn/screens/refer_and_earn_screen.dart"
+ },
+ "sub-zones": {
+  "text": "Dendo can split a large delivery zone into smaller named sub-zones, so delivery can be managed area by area.",
+  "source": "dendo-backend-php/docs/backend/14-dendo-customizations.md"
+ },
+ "what-makes-it-different": {
+  "text": "Dendo puts food, grocery, pharmacy and parcel delivery in one customer app. Riders get a safety SOS, a transparent rate card, and pay that is credited per delivery.",
+  "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ }
+}
