@@ -67,6 +67,23 @@ SERIES = ["the late-night hunger", "the first day in a new city", "the friend wh
           "mom's surprise", "the exam night", "the festival rush"]
 
 
+# Weekly YouTube video, in the styles people in Tamil Nadu watch (our own ideas, never another channel's content):
+YT_FORMATS = [
+    ("explainer", "an 8-12 minute explainer that answers one question people in {city} really ask, simple words, examples, a surprise fact every 60-90 s"),
+    ("skit", "a 6-10 minute comedy skit with 2-3 recurring characters about a daily {city} problem, a twist ending"),
+    ("vlog", "an 8-12 minute city vlog: one full day in {city} (food, places, people), honest, fun, the host talks to camera"),
+    ("challenge", "a 10-12 minute challenge video with a simple, zero-cost idea in {city} (for example: best food under a small budget), clear stakes from the first 10 s"),
+]
+YT_LONG_DAY = 5   # Saturday
+
+
+def youtube_topic(brand_cfg, n, city):
+    kind, idea = YT_FORMATS[n % len(YT_FORMATS)]
+    return (f"YouTube {kind}: {idea.format(city=city)}. Give: a title under 60 characters, the thumbnail text (3-4 words), "
+            f"the first 15 seconds word for word, a section plan with a hook to keep watching every 60-90 s, chapters, "
+            f"3 Shorts to cut from it (timestamps), and where {brand_cfg['name']} fits naturally (once, not an ad)")
+
+
 def city_topic(page, n, day, extra=None):
     """City page: local first; every 4th post mentions one of our brands live in that city, naturally."""
     from . import trends
@@ -103,6 +120,8 @@ def segments_of(c, cid):
 
 
 def _plan_one(eng, camp, day, now, writer, auto_ok):
+    if camp["goal"] == "YouTube series" and day.weekday() != YT_LONG_DAY:
+        return 0   # one long video a week
     brand_cfg = assets._brand(camp["brand_id"])
     cities = camp["cities"] or brand_cfg["cities"] or ["All India"]
     langs = camp["langs"] or ["English"]
@@ -124,6 +143,8 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
         for attempt in range(4):   # a new angle until no caption repeats one from the last 30 days
             if camp["brand_id"] in CITY_PAGES:
                 topic = city_topic(camp["brand_id"], n + attempt, day, cal)
+            elif camp["goal"] == "YouTube series":
+                topic = youtube_topic(brand_cfg, n + attempt, city)
             elif camp["goal"] == "Face series":
                 topic = series_topic(brand_cfg, n + attempt, city)
             else:
