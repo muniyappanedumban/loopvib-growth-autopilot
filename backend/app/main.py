@@ -1004,6 +1004,30 @@ def create_app(db_url=None):
     app.include_router(learn.router(eng, current_user, need))
     app.include_router(chat.router(eng, current_user, need))
 
+    class ExplainIn(BaseModel):
+        brand: str; angle: str; lang: str = "English"
+
+    @app.post("/explainers")
+    def new_explainer(b: ExplainIn, u=Depends(need("post.write"))):
+        from server import explainer
+        db.metadata.create_all(eng)
+        try:
+            out = explainer.make(eng, b.brand, b.angle, b.lang, writer=app.state.writer if callable(getattr(app.state, "writer", None)) else None)
+        except LookupError as e:
+            raise HTTPException(409, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "explainer.create", out["post_id"], {"angle": b.angle})
+        return out
+
+    @app.get("/explainers/{pid}")
+    def get_explainer(pid: int, u=Depends(need("read"))):
+        from server import explainer
+        r = explainer.get(eng, pid)
+        if not r: raise HTTPException(404, "no script for this post")
+        return r
+
     class SwitchIn(BaseModel):
         scope: str; key: str = ""; on: bool
 
