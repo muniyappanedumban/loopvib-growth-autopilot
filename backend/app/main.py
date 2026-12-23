@@ -1003,6 +1003,8 @@ def create_app(db_url=None):
     from . import feature, learn, chat
     app.include_router(learn.router(eng, current_user, need))
     app.include_router(chat.router(eng, current_user, need))
+    from . import places
+    app.include_router(places.router(eng, audit, need))
 
     class ExplainIn(BaseModel):
         brand: str; angle: str; lang: str = "English"

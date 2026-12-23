@@ -792,6 +792,68 @@ const _vStudio=V.studio;V.studio=()=>_vStudio()+(API.on?`<div class="card" style
  ${EX.last?`<div class="out" style="margin-top:10px"><b>Post ${EX.last.post_id}: ${EX.last.versions} platform versions, waiting for approval.</b>\n\nREELS SCRIPT (about ${EX.last.script.length_s} s)\n${EX.last.script.hook.t}  ${EX.last.script.hook.say}   [screen: ${EX.last.script.hook.screen}]\n${EX.last.script.scenes.map(s=>`${s.t}  ${s.say}   [screen: ${s.screen}]`).join('\n')}\nEnd  ${EX.last.script.cta.say}\n\n${EX.last.script.source}</div><a href="#approvals"><button style="margin-top:8px">Open the Approval centre</button></a>`:''}</div>`:'');
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-ex]');if(!t||!API.on)return;e.stopImmediatePropagation();
  try{EX.last=await call('POST','/explainers',{brand:BRANDID[S.brand],angle:$('ex_a').value,lang:$('ex_l').value});toast('Made: waiting for approval');await pull()}catch(x){toast('Not done: '+x.message)}render()},true);
+/* Start here: Learn Route = guided tour of this panel (progress in localStorage) */
+NAV.unshift(['Start here',[['tour','Start here: Learn Route',1]]]);ALL.unshift(NAV[0][1][0]);
+NAV.find(g=>g[0]==='Dendo & NexaRide')[1].forEach(i=>{if(i[0]==='learn')i[1]='Dendo/NXA route guide (off)'});
+F.tour=[['12 numbered steps with Take me there',1],['Saved ticks and Restart the tour',1]];
+const TOUR=[
+['Choose your brand','The buttons at the top switch between Dendo, Nxa Ride and LoopVib. Every screen then shows only that brand.','overview','#brands'],
+['Connect accounts (free)','Telegram needs a bot token from @BotFather. Meta (Facebook and Instagram) needs a page token and your Instagram business id. YouTube needs a Google sign-in. All are free. Keys go only into the server key store.','connect','#views .card'],
+['Approval centre','Every draft waits here. Press Approve or Reject. Three seven-day campaigns are being drafted now.','approvals','#views .card'],
+['Content studio','Write a post for every platform at once. Lower down, the Learn Route explainer card writes a short how-to from our own pages.','studio','#views .card'],
+['Video library','Upload a video. The panel checks it (size, safety scan) and makes subtitles by itself.','library','#views .card'],
+['Publishing calendar and queue','The calendar shows what goes out on which day. The queue shows each post waiting, sent or failed.','calendar','#views .card'],
+['Campaigns','One tap makes a 7-day or 30-day plan. Choose who it is for: users, drivers, vendors or parcel.','campaigns','#views .card'],
+['RAJI command centre','Type what you want in plain words, for example: "Plan 7 days of Dendo posts for Coimbatore" or "Show yesterday\'s results".','raji','#views .card'],
+['Alerts and emergency stop','The bell shows problems. The red Emergency stop button pauses everything at once.','alerts','#estop'],
+['Reports','See results by week or month and download them as CSV for Excel.','reports','#views .card'],
+['Team & sign-in','Add people and give each one a role, so they see only what they need.','team','#views .card'],
+['Ad budget','Paid ads stay at ₹0. Nothing is spent until you approve a limit here.','billing','#views .card']];
+const TS={get d(){try{return JSON.parse(localStorage['lvap.tour']||'[]')}catch(e){return[]}},set d(v){localStorage['lvap.tour']=JSON.stringify(v)},on:-1};
+V.tour=()=>{const d=TS.d;return `<div class="card"><div class="row sp"><h2>Learn how to use this panel</h2><button data-tour="reset">Restart the tour</button></div><p class="note">${d.length} of ${TOUR.length} steps done. Press "Take me there": the panel opens that screen and shows you what to press.</p>
+${TOUR.map((t,i)=>`<div class="feat"><span><b>${d.includes(i)?'✓':i+1+'.'} ${esc(t[0])}</b><br><span class="mute">${esc(t[1])}</span></span><button class="p" data-tour="${i}">Take me there</button></div>`).join('')}</div>`};
+function tourClose(){document.querySelectorAll('.tourhi').forEach(e=>e.classList.remove('tourhi'));const t=$('tourtip');if(t)t.remove();TS.on=-1}
+function tourGo(i){tourClose();if(i>=TOUR.length){location.hash='#tour';return}const t=TOUR[i];TS.on=i;location.hash='#'+t[2];
+ setTimeout(()=>{const el=document.querySelector(t[3])||$('views');el.classList.add('tourhi');el.scrollIntoView({block:'center',behavior:'smooth'});
+ const tip=document.createElement('div');tip.id='tourtip';tip.setAttribute('role','dialog');
+ tip.innerHTML=`<b>${i+1}. ${esc(t[0])}</b><p>${esc(t[1])}</p><div class="row sp"><button data-tour="close">Close</button><button class="p" data-tour="next">Next</button></div>`;document.body.appendChild(tip);
+ const d=TS.d;if(!d.includes(i))TS.d=d.concat(i)},250)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;e.stopImmediatePropagation();const v=b.dataset.tour;
+ if(v==='reset'){TS.d=[];render();tourGo(0)}else if(v==='close')tourClose();else if(v==='next')tourGo(TS.on+1);else tourGo(+v)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TS.on>=0)tourClose()});
+(()=>{const s=document.createElement('style');s.textContent=`.tourhi{outline:3px solid #f0b35a!important;outline-offset:3px;animation:tp 1.2s ease-in-out infinite}@keyframes tp{50%{outline-color:#5b4cf5}}@media (prefers-reduced-motion:reduce){.tourhi{animation:none}}
+#tourtip{position:fixed;right:16px;bottom:16px;max-width:340px;z-index:99;background:var(--card,#16162a);color:var(--ink,#fff);border:1px solid #5b4cf5;border-radius:14px;padding:14px;box-shadow:0 10px 40px #0006}#tourtip p{margin:6px 0 10px}
+#lmap{height:440px;border-radius:12px;z-index:0}`;document.head.appendChild(s)})();
+setInterval(()=>{if(API.on&&S.role==='Super Admin'&&!localStorage['lvap.tour.auto']&&TS.d.length<TOUR.length){localStorage['lvap.tour.auto']='1';location.hash='#tour'}},1500);
+
+/* Location and zones: live map with km radius (VibeMap tiles when set, else OpenStreetMap) -> /locations */
+const LM={rows:[],stamp:'',map:null,layer:null,pick:null,tiles:'',from:''};
+function leaflet(){return window.L?Promise.resolve():new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';c.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';c.crossOrigin='';document.head.appendChild(c);
+ const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';s.crossOrigin='';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const _vZones=V.zones;
+V.zones=()=>{if(!API.on)return _vZones();const mine=LM.rows.filter(z=>z.brand===BRANDID[S.brand]);
+ return `<div class="card" style="margin-bottom:12px"><div class="row sp"><h2>${B[S.brand].n} live map</h2><span class="mute">Map: ${esc(LM.from||'loading')} · updates every 10 s</span></div><p class="note">Click the map to place a new location, then set its km radius and press Add. Drag nothing: edit the numbers below.</p><div id="lmap"></div></div>
+<div class="grid g2"><div class="card"><h2>Add a location</h2><div class="grid" style="gap:8px;margin-top:8px"><input id="lo_n" placeholder="Name, e.g. Gandhipuram"><div class="grid g2" style="gap:8px"><button data-lo="find">Find on map</button><select id="lo_k">${['area','city','pin','district','state','point'].map(k=>`<option>${k}</option>`).join('')}</select></div>
+<div class="grid g2" style="gap:8px"><input id="lo_r" type="number" min="0.5" max="500" step="0.5" value="5" aria-label="Radius in km"><input id="lo_l" value="English" aria-label="Language"></div><p class="mute" id="lo_p">${LM.pick?`Point: ${LM.pick[0].toFixed(4)}, ${LM.pick[1].toFixed(4)}`:'No point yet: click the map or press Find.'}</p><button class="p" data-lo="add">Add location</button></div></div>
+<div class="card"><h2>Locations (${mine.length})</h2>${mine.map(z=>`<div class="feat"><span><b>${esc(z.name)}</b><br><span class="mute">${esc(z.kind)} · ${esc(z.lang)} · ${z.active?'on':'paused'}</span></span><span class="row" style="gap:6px"><input type="number" min="0.5" max="500" step="0.5" value="${z.radius_km}" data-lor="${z.id}" style="width:80px" aria-label="Radius km for ${esc(z.name)}"> km<button data-lo="tog" data-id="${z.id}">${z.active?'Pause':'Turn on'}</button><button data-lo="del" data-id="${z.id}">Remove</button></span></div>`).join('')||empty('No locations yet.')}
+<button data-lo="arch" style="margin-top:8px">Show removed (restore)</button><div id="lo_arch"></div></div></div>`};
+async function lmPull(force){if(!API.on)return;try{const d=await call('GET','/locations/live');if(!force&&d.stamp===LM.stamp&&LM.rows.length===d.locations.length)return;LM.rows=d.locations;LM.stamp=d.stamp;LM.tiles=d.tiles;LM.from=d.tiles_from;if(cur==='zones'){const a=document.activeElement;if(!a||!a.matches('input'))render()}}catch(e){}}
+setInterval(()=>{if(cur==='zones')lmPull()},10000);
+const _render2=render;render=function(){_render2();if(cur==='zones'&&API.on){if(!LM.tiles)lmPull(true);else lmDraw()}};
+function lmDraw(){const el=$('lmap');if(!el)return;leaflet().then(()=>{if(LM.map){LM.map.remove()}const m=LM.map=L.map(el).setView([11.0,77.0],7);
+ L.tileLayer(LM.tiles,{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(m);const pts=[];
+ LM.rows.filter(z=>z.brand===BRANDID[S.brand]).forEach(z=>{pts.push([z.lat,z.lng]);L.circle([z.lat,z.lng],{radius:z.radius_km*1000,color:z.active?'#5b4cf5':'#888',fillOpacity:.15}).addTo(m).bindPopup(`<b>${esc(z.name)}</b><br>${z.radius_km} km`)});
+ if(LM.pick)L.circleMarker(LM.pick,{radius:7,color:'#f0b35a'}).addTo(m);
+ if(pts.length)m.fitBounds(L.latLngBounds(pts).pad(.4));
+ m.on('click',e=>{LM.pick=[e.latlng.lat,e.latlng.lng];$('lo_p').textContent=`Point: ${LM.pick[0].toFixed(4)}, ${LM.pick[1].toFixed(4)}`;L.circleMarker(LM.pick,{radius:7,color:'#f0b35a'}).addTo(m)})}).catch(()=>{el.innerHTML=empty('The map could not load. Check the internet connection.')})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-lo]');if(!b)return;e.stopImmediatePropagation();const v=b.dataset.lo,id=b.dataset.id;
+ try{if(v==='find'){const q=$('lo_n').value.trim();if(!q)return toast('Type a name first');const r=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q='+encodeURIComponent(q))).json();if(!r[0])return toast('Not found in India');LM.pick=[+r[0].lat,+r[0].lon];lmDraw();toast('Found: '+r[0].display_name.split(',').slice(0,2).join(','))}
+ else if(v==='add'){if(!LM.pick)return toast('Click the map first');await call('POST','/locations',{brand:BRANDID[S.brand],name:$('lo_n').value.trim()||'Point',lat:LM.pick[0],lng:LM.pick[1],radius_km:+$('lo_r').value||5,kind:$('lo_k').value,lang:$('lo_l').value||'English'});LM.pick=null;toast('Location added');lmPull(true)}
+ else if(v==='tog'){const z=LM.rows.find(x=>x.id==id);await call('POST','/locations/'+id,{active:!z.active});lmPull(true)}
+ else if(v==='del'){await call('POST','/locations/'+id,{archived:true});toast('Removed (you can restore it)');lmPull(true)}
+ else if(v==='arch'){const d=await call('GET','/locations/live?archived=true&brand='+BRANDID[S.brand]);$('lo_arch').innerHTML=d.locations.map(z=>`<div class="feat"><span>${esc(z.name)} · ${z.radius_km} km</span><button data-lo="res" data-id="${z.id}">Restore</button></div>`).join('')||empty('Nothing removed.')}
+ else if(v==='res'){await call('POST','/locations/'+id,{archived:false});toast('Restored');lmPull(true)}}catch(err){toast(String(err.message||err))}},true);
+document.addEventListener('change',async e=>{const i=e.target.closest('[data-lor]');if(!i)return;e.stopImmediatePropagation();try{await call('POST','/locations/'+i.dataset.lor,{radius_km:+i.value});toast('Radius saved');lmPull(true)}catch(err){toast(String(err.message||err))}},true);
 route();connect();
 }
 </script>
