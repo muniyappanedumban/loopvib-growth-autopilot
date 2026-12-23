@@ -128,7 +128,8 @@ def row_out(r):
             "duration": m.get("duration"), "w": m.get("w"), "h": m.get("h"), "tags": m.get("tags", []), "folder": m.get("folder", ""),
             "campaign": m.get("campaign", ""), "language": m.get("language", ""), "rights": m.get("rights", ""), "attribution": m.get("attribution", ""),
             "status": m.get("status", "ready"), "archived": bool(m.get("archived")), "stored": m.get("stored", "server-only"),
-            "checks": m.get("checks", {}), "reviews": m.get("reviews", []), "at": m.get("at")}
+            "checks": m.get("checks", {}), "reviews": m.get("reviews", []), "at": m.get("at"),
+            "transcript": {k: v for k, v in (m.get("transcript") or {}).items() if k != "srt"}}
 
 
 def listing(eng, brand=None, q="", kind="", status="", folder="", tag="", archived=False, originals=True):
