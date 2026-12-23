@@ -56,8 +56,10 @@ def _recent_captions(c, brand, now):
                                             .where(db.posts.c.brand_id == brand, db.posts.c.created_at >= since))}
 
 
-def topic_for(brand_cfg, n, day, city):
-    theme = THEMES[day.weekday() % len(THEMES)].format(city=city)
+def topic_for(brand_cfg, n, day, city, extra=None):
+    from . import trends
+    occ = trends.occasion(day, extra)
+    theme = (f"{occ} in {city}" if occ and n % 3 != 2 else THEMES[day.weekday() % len(THEMES)].format(city=city))
     pitch = brand_cfg["pitch"].split(".")[0]
     return [f"{pitch}: {theme}", theme.capitalize(), f"{brand_cfg['name']} in {city}: {theme}"][n % 3]
 
@@ -69,12 +71,19 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
     made = 0
     with eng.connect() as c:
         seen = _recent_captions(c, camp["brand_id"], now)
+        cal = _setting(c, "trend_calendar")
+    if isinstance(cal, str):
+        try:
+            cal = json.loads(cal)
+        except ValueError:
+            cal = None
+    cal = cal if isinstance(cal, list) else None
     for i in range(camp["posts_per_day"]):
         n = camp["made"] + made
         city, lang = cities[n % len(cities)], langs[n % len(langs)]
         caps = None
         for attempt in range(4):   # a new angle until no caption repeats one from the last 30 days
-            topic = topic_for(brand_cfg, n + attempt, day, city)
+            topic = topic_for(brand_cfg, n + attempt, day, city, cal)
             got = writer(camp["brand_id"], topic, city, lang, camp["goal"], "")["posts"]
             caps = {p: got.get(PLATFORM_NAME.get(p, p)) for p in camp["platforms"] if got.get(PLATFORM_NAME.get(p, p))}
             if caps and not any(v.strip() in seen for v in caps.values()):

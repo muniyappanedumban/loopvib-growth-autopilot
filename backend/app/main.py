@@ -1,6 +1,6 @@
 """Autopilot backend: sign-in, roles, posts, approvals, publishing jobs, audit log."""
 import hashlib, hmac, os, secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, HTTPException, Header, Request
 from pydantic import BaseModel
 from sqlalchemy import select, update, func
@@ -568,6 +568,41 @@ def create_app(db_url=None):
                 c.execute(db.settings.insert().values(key="rule_reply_faq", value=b.on))
             audit(c, u["id"], "rule.reply_faq", detail={"on": b.on})
         return {"rule_reply_faq": b.on}
+
+    class CalIn(BaseModel):
+        days: list[dict]
+
+    @app.get("/trends")
+    def get_trends(u=Depends(need("read"))):
+        """Languages, today's occasion, the admin calendar and (when a key is set) YouTube's India most-popular list as ideas."""
+        from server import trends
+        with eng.connect() as c:
+            cal = c.execute(select(db.settings.c.value).where(db.settings.c.key == "trend_calendar")).scalar() or []
+        try:
+            key = (app.state.secrets("marketing-autopilot/trends") or {}).get("youtube_api_key")
+            yt = trends.youtube_trending(key)
+        except Exception:
+            yt = []
+        today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+        return {"languages": [{"name": k, "native": v[0], "checked_hook": bool(v[1])} for k, v in trends.LANGS.items()],
+                "today": today.isoformat(), "occasion": trends.occasion(today, cal), "calendar": cal, "youtube_in": yt}
+
+    @app.post("/trends/calendar")
+    def set_trend_calendar(b: CalIn, u=Depends(need("settings.manage"))):
+        from datetime import date as _d
+        days = []
+        for e in b.days[:400]:
+            try:
+                days.append({"date": _d.fromisoformat(str(e["date"])).isoformat(), "name": str(e["name"]).strip()[:60]})
+            except (KeyError, ValueError):
+                raise HTTPException(422, "each day needs date YYYY-MM-DD and name")
+        with eng.begin() as c:
+            if c.execute(select(db.settings.c.key).where(db.settings.c.key == "trend_calendar")).first():
+                c.execute(update(db.settings).where(db.settings.c.key == "trend_calendar").values(value=days))
+            else:
+                c.execute(db.settings.insert().values(key="trend_calendar", value=days))
+            audit(c, u["id"], "trends.calendar", detail={"days": len(days)})
+        return {"days": len(days)}
 
     @app.get("/jobs/{jid}/insights")
     def job_insights(jid: int, u=Depends(need("read"))):

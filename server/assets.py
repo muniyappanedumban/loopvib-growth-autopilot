@@ -143,7 +143,8 @@ def template(brand, topic, city, lang, goal, offer):
     """The page's own writer, on the server: no model needed."""
     b = _brand(brand); name = b["name"]; topic = topic or b["pitch"]; city = city or (b["cities"] or ["India"])[0]
     lang = lang or ""; goal = goal or ""
-    hook = ("Pasikudha? 😋" if brand == "dendo" else "Vaanga, poalaam! 🚀") if lang.startswith("Tamil") else "Hasivaa? 😋" if lang.startswith("Kannada") else "Wait for it… 👀"
+    from . import trends
+    hook = trends.hook(lang, brand == "dendo")
     cta = (f"Download {name}: link in bio" if "install" in goal else "Join us: DM your city" if "Hire" in goal
            else f"Partner with {name}: DM us" if "restaurants" in goal else "Follow for more" if "follow" in goal else f"Book or order now on {name}")
     tags = b["hashtags"] + CITY_TAGS.get(city, ["#" + re.sub(r"\W", "", city)])
@@ -165,6 +166,8 @@ def ollama_write(brand, topic, city, lang, goal, offer, url=None, timeout=60):
         return None
     b = _brand(brand)
     prompt = (f"You write social media posts for {b['name']}: {b['pitch']}\nTopic: {topic}\nCity: {city}\nLanguage: {lang}\nGoal: {goal}\nOffer: {offer or 'none'}\n"
+              f"Write like a real person from {city} talking to friends in 2027: short lines, everyday words, {lang} the way people actually type it "
+              "(Roman script is fine), one or two emoji, at most five hashtags. No corporate words.\n"
               f"Rules: no invented numbers, no promises like 'guaranteed' or '100%', no 'free forever', honest and short. Use some of these tags: {' '.join(b['hashtags'])}.\n"
               f"Return ONLY a JSON object whose keys are exactly {json.dumps(PLATFORMS)} and whose values are the finished post text "
               "(hook first line, then the message, then a call to action, then tags).")
@@ -175,7 +178,7 @@ def ollama_write(brand, topic, city, lang, goal, offer, url=None, timeout=60):
     except Exception:
         return None
     posts = {p: str(js[p]).strip() for p in PLATFORMS if isinstance(js.get(p), str) and js[p].strip()}
-    bad = re.compile(r"guarantee|100%|free forever|lifetime|no\.?\s?1 in", re.I)
+    bad = re.compile(r"guarantee|100%|free forever|lifetime|no\.?\s?1 in|unlock|elevate|seamless|delve|game.?changer|revolutioni[sz]e|as an ai", re.I)
     if len(posts) < len(PLATFORMS) // 2 or any(bad.search(v) for v in posts.values()):
         return None
     return {"source": "ollama", "posts": posts}
