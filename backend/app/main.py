@@ -89,10 +89,22 @@ def create_app(db_url=None):
     @app.post("/login")
     def login(b: Setup):
         with eng.begin() as c:
+            since = datetime.utcnow() - timedelta(minutes=15)
+            fails = c.execute(select(func.count()).select_from(db.audit_log).where(
+                db.audit_log.c.action == "login.failed", db.audit_log.c.target == b.email.lower(),
+                db.audit_log.c.at >= since)).scalar()
+            if fails >= 5:
+                raise HTTPException(429, "too many attempts, try again in 15 minutes")
             u = c.execute(select(db.users).where(db.users.c.email == b.email.lower())).mappings().first()
             if not u or not u["active"] or not check_pw(b.password, u["pw_hash"]):
-                audit(c, None, "login.failed", b.email.lower(), ok=False)
-                raise HTTPException(401, "wrong email or password")
+                bad = True
+            else:
+                bad = False
+        if bad:
+            with eng.begin() as c2:  # committed even though the request fails
+                audit(c2, None, "login.failed", b.email.lower(), ok=False)
+            raise HTTPException(401, "wrong email or password")
+        with eng.begin() as c:
             tok = secrets.token_urlsafe(32)
             c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
                       user_id=u["id"], expires_at=datetime.utcnow() + timedelta(hours=SESSION_HOURS)))
@@ -179,6 +191,10 @@ def create_app(db_url=None):
             if not p["india_ok"]:
                 raise HTTPException(400, "not offered in India")
             ref = f"marketing-autopilot/{b.brand_id}"
+            if c.execute(select(db.connected_accounts.c.id).where(
+                    db.connected_accounts.c.brand_id == b.brand_id, db.connected_accounts.c.platform_id == b.platform_id,
+                    db.connected_accounts.c.handle == b.handle)).first():
+                raise HTTPException(409, "account already added")
             aid = c.execute(db.connected_accounts.insert().values(brand_id=b.brand_id, platform_id=b.platform_id,
                             handle=b.handle, secret_ref=ref, status="not_connected")).inserted_primary_key[0]
             audit(c, u["id"], "account.add", aid, {"platform": b.platform_id})

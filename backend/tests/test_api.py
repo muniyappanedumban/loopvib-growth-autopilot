@@ -195,3 +195,17 @@ def test_logout(env):
     c, h, _ = env
     assert c.post("/logout", headers=h).json()["ok"] is True
     assert c.get("/posts", headers=h).status_code == 401
+
+
+def test_duplicate_account_is_409(env):
+    c, h, _ = env
+    b = {"brand_id": "dendo", "platform_id": "telegram", "handle": "@d"}
+    assert c.post("/accounts", json=b, headers=h).status_code == 200
+    assert c.post("/accounts", json=b, headers=h).status_code == 409
+
+
+def test_login_throttle(env):
+    c, _, _ = env
+    for _ in range(5):
+        assert c.post("/login", json={"email": "owner@x.test", "password": "wrong-wrong-wrong"}).status_code == 401
+    assert c.post("/login", json={"email": "owner@x.test", "password": PW}).status_code == 429
