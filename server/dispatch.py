@@ -19,6 +19,13 @@ from server.adapters import RetryableError, Version
 from server.adapters.telegram import Telegram
 from server.adapters.meta import Meta
 from server.adapters.youtube import YouTube
+from server.adapters.threads import Threads
+from server.adapters.linkedin import LinkedIn
+from server.adapters.pinterest import Pinterest
+from server.adapters.bluesky import Bluesky
+from server.adapters.mastodon import Mastodon
+from server.adapters.discord import Discord
+from server.adapters.wordpress import WordPress
 
 
 def _meta(target):
@@ -29,7 +36,17 @@ ADAPTERS = {
     "instagram": _meta("instagram"),
     "facebook": _meta("facebook"),
     "youtube": lambda secret, store: YouTube(secret, store=store),
+    "threads": lambda secret, store: Threads(secret, store=store),
+    "linkedin": lambda secret, store: LinkedIn(secret, store=store),
+    "pinterest": lambda secret, store: Pinterest(secret, store=store),
+    "bluesky": lambda secret, store: Bluesky(secret, store=store),
+    "mastodon": lambda secret, store: Mastodon(secret, store=store),
+    "discord": lambda secret, store: Discord(secret, store=store),
+    "wordpress": lambda secret, store: WordPress(secret, store=store),
 }
+# No adapter on purpose: X needs paid API access (stays off); ShareChat, Moj and Josh are hand-off only (a person posts).
+NO_ADAPTER = {"x": "X needs paid API access: it stays off", "sharechat": "hand-off only: a person posts it",
+              "moj": "hand-off only: a person posts it", "josh": "hand-off only: a person posts it", "tiktok": "not available in India"}
 
 
 def load_secret(name):
@@ -90,6 +107,8 @@ def make_publish(eng, secrets=load_secret, adapters=ADAPTERS):
     def publish(job):
         with eng.begin() as c:
             acct, platform, version = build(c, job)
+        if platform in NO_ADAPTER:
+            raise ValueError(f"{platform}: {NO_ADAPTER[platform]}")
         if platform not in adapters:
             raise ValueError(f"no adapter for {platform}")
         secret = secrets(acct["secret_ref"] or f"marketing-autopilot/{acct['brand_id']}")
