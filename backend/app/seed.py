@@ -2,7 +2,7 @@
 from sqlalchemy import select
 from . import db
 
-BRANDS = [("dendo", "Dendo"), ("nxa", "Nxa Ride"), ("lv", "LoopVib")]
+BRANDS = [("dendo", "Dendo"), ("nxa", "Nxa Ride"), ("lv", "LoopVib"), ("kovai", "Coimbatore city page"), ("dpi", "Dharmapuri city page")]
 # id, name, cost class, official auto-publish, offered in India
 PLATFORMS = [
     ("instagram", "Instagram", "FREE WITH APPROVAL", True, True),

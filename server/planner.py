@@ -56,6 +56,35 @@ def _recent_captions(c, brand, now):
                                             .where(db.posts.c.brand_id == brand, db.posts.c.created_at >= since))}
 
 
+CITY_PAGES = {"kovai": "Coimbatore", "dpi": "Dharmapuri"}
+CITY_THEMES = ["a food spot people in {city} love (ask followers to name theirs)", "a place in {city} worth a weekend visit",
+               "a 'did you know' about {city}", "a {city} morning or evening moment", "a question: what do you miss most about {city}?",
+               "a {city} street-food craving at night", "people of {city}: thank a delivery rider, auto driver or shopkeeper"]
+# which of our brands may be mentioned, by city (only where it is live)
+LIVE = {"Coimbatore": [("Dendo", "ordered on Dendo"), ("NXA Ride", "reached on NXA Ride"), ("LoopVib", "shared on LoopVib")],
+        "Dharmapuri": [("Dendo", "ordered on Dendo"), ("LoopVib", "shared on LoopVib")]}
+SERIES = ["the late-night hunger", "the first day in a new city", "the friend who never pays", "the rain and no auto",
+          "mom's surprise", "the exam night", "the festival rush"]
+
+
+def city_topic(page, n, day, extra=None):
+    """City page: local first; every 4th post mentions one of our brands live in that city, naturally."""
+    from . import trends
+    city = CITY_PAGES[page]
+    occ = trends.occasion(day, extra)
+    t = f"{occ} in {city}" if occ and n % 5 == 0 else CITY_THEMES[n % len(CITY_THEMES)].format(city=city)
+    if n % 4 == 3:
+        name, verb = LIVE[city][(n // 4) % len(LIVE[city])]
+        t += f" (mention naturally that it was {verb}; do not make it sound like an ad)"
+    return t
+
+
+def series_topic(brand_cfg, n, city):
+    """Face series: one recurring person, a 7-20 s story with a twist, episode by episode."""
+    return (f"Reel script, episode {n + 1}: our recurring character in {city} and {SERIES[n % len(SERIES)]}; "
+            f"{brand_cfg['name']} solves it in the twist at the end; on-screen text lines and a shot list")
+
+
 def topic_for(brand_cfg, n, day, city, extra=None):
     from . import trends
     occ = trends.occasion(day, extra)
@@ -93,7 +122,12 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
         city, lang = cities[n % len(cities)], langs[n % len(langs)]
         caps = None
         for attempt in range(4):   # a new angle until no caption repeats one from the last 30 days
-            topic = topic_for(brand_cfg, n + attempt, day, city, cal)
+            if camp["brand_id"] in CITY_PAGES:
+                topic = city_topic(camp["brand_id"], n + attempt, day, cal)
+            elif camp["goal"] == "Face series":
+                topic = series_topic(brand_cfg, n + attempt, city)
+            else:
+                topic = topic_for(brand_cfg, n + attempt, day, city, cal)
             if segs:   # the audience rotates with each post
                 topic = f"{topic} ({SEGMENTS[segs[n % len(segs)]]})"
             got = writer(camp["brand_id"], topic, city, lang, camp["goal"], "")["posts"]

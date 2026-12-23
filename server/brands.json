@@ -91,6 +91,61 @@
         "free|price|cost": "LoopVib is free to join."
       },
       "max_daily_ad_spend_inr": 0
+    },
+    "kovai": {
+      "name": "Coimbatore city page",
+      "pitch": "Everything Coimbatore: food, places, people and moments we love.",
+      "cities": [
+        "Coimbatore"
+      ],
+      "languages": [
+        "Tamil",
+        "English"
+      ],
+      "hashtags": [
+        "#Kovai",
+        "#Coimbatore",
+        "#KovaiDiaries",
+        "#CoimbatoreFood",
+        "#Kongu"
+      ],
+      "app_link": "",
+      "post_times": [
+        "08:30",
+        "13:00",
+        "19:30"
+      ],
+      "faq": {
+        "collab|feature|promote|post my": "Send us a DM with your photo or video and your name. We credit everyone we share."
+      },
+      "max_daily_ad_spend_inr": 0
+    },
+    "dpi": {
+      "name": "Dharmapuri city page",
+      "pitch": "Everything Dharmapuri: food, places, people and moments we love.",
+      "cities": [
+        "Dharmapuri"
+      ],
+      "languages": [
+        "Tamil",
+        "English"
+      ],
+      "hashtags": [
+        "#Dharmapuri",
+        "#DharmapuriDiaries",
+        "#Hogenakkal",
+        "#TamilNadu"
+      ],
+      "app_link": "",
+      "post_times": [
+        "08:30",
+        "13:00",
+        "19:30"
+      ],
+      "faq": {
+        "collab|feature|promote|post my": "Send us a DM with your photo or video and your name. We credit everyone we share."
+      },
+      "max_daily_ad_spend_inr": 0
     }
   }
 }
