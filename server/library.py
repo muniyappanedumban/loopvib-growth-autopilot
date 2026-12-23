@@ -5,7 +5,7 @@ status(id) tells a reloaded page where to continue; finish(id) hands the file to
 Library fields live in content_assets.meta: title, tags, folder, campaign, language, rights, attribution, status,
 archived, reviews[]. Status: processing|ready|needs_review|approved|rejected|failed.
 analyse(path): free FFmpeg checks: audio track, rotation, fps, codec, black frames, scene cuts, unreadable file.
-Speech-to-text is not built here: it needs a free engine (whisper.cpp) installed on the server first.
+Virus scan (ClamAV) and subtitles (whisper.cpp) run from cron in server/scan.py.
 """
 import hashlib, hmac, json, os, re, subprocess, time, uuid
 from sqlalchemy import select, update
@@ -77,7 +77,8 @@ def finish(eng, uid, s3=None):
         p = os.path.join(assets.media_dir(), row["storage_key"])
         meta = dict(row["meta"]); meta.setdefault("title", os.path.splitext(info["filename"])[0][:120])
         meta.setdefault("tags", []); meta["checks"] = analyse(p, row["kind"])
-        meta["status"] = "failed" if meta["checks"].get("unreadable") else "ready"
+        from server import scan   # virus scan runs from cron; until then the file stays "processing" and cannot be approved
+        meta["status"] = "failed" if meta["checks"].get("unreadable") else ("processing" if scan.enabled() else "ready")
         with eng.begin() as c:
             c.execute(update(db.content_assets).where(db.content_assets.c.id == row["id"]).values(meta=meta))
         row["meta"] = meta
@@ -228,6 +229,15 @@ def file_path(eng, aid, what):
     p = os.path.join(assets.media_dir(), r["storage_key"])
     if not os.path.exists(p):
         raise LookupError("file not on this server")
+    if what == "srt":
+        srt = ((r["meta"] or {}).get("transcript") or {}).get("srt")
+        if not srt:
+            raise LookupError("no subtitles yet")
+        d = os.path.join(assets.media_dir(), "subs"); os.makedirs(d, exist_ok=True)
+        sp = os.path.join(d, f"{aid}.srt")
+        with open(sp, "w", encoding="utf-8") as f:
+            f.write(srt)
+        return sp, "application/x-subrip"
     if what == "thumb":
         if r["kind"] == "image":
             return p, "image/jpeg"

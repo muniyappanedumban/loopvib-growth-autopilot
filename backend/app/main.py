@@ -532,7 +532,7 @@ def create_app(db_url=None):
                 raise HTTPException(404, "no such asset")
             kids = [library.row_out(k) for k in c.execute(select(db.content_assets)).mappings() if (k["meta"] or {}).get("parent") == aid]
         return {**library.row_out(r), "versions": kids, "used_in": library.used_in(eng, aid),
-                "file": library.sign(aid, "file"), "thumb": library.sign(aid, "thumb")}
+                "file": library.sign(aid, "file"), "thumb": library.sign(aid, "thumb"), "srt": library.sign(aid, "srt")}
 
     class LibEdit(BaseModel):
         title: str | None = None; tags: list[str] | None = None; folder: str | None = None; campaign: str | None = None
@@ -588,7 +588,7 @@ def create_app(db_url=None):
         """Signed, expiring link (15 min), so a <video> tag can play it without the sign-in token."""
         from server import library
         from fastapi.responses import FileResponse
-        if what not in ("file", "thumb") or not library.check_sig(aid, what, exp, sig):
+        if what not in ("file", "thumb", "srt") or not library.check_sig(aid, what, exp, sig):
             raise HTTPException(403, "link expired or not valid")
         try:
             path, ctype = library.file_path(eng, aid, what)
