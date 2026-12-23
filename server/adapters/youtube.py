@@ -21,6 +21,13 @@ class YouTube(Adapter):
         return js["access_token"]
 
     def _publish(self, v: Version) -> dict:
+        if v.kind == "reply":   # comments.insert: a reply under a top-level comment
+            if not v.reply_to:
+                raise PermanentError("youtube: reply needs reply_to")
+            js = self._json("POST", "https://www.googleapis.com/youtube/v3/comments?part=snippet",
+                            json.dumps({"snippet": {"parentId": v.reply_to, "textOriginal": v.text[:10000]}}).encode(),
+                            {"Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"})
+            return {"external_id": js["id"], "url": ""}
         if v.kind not in ("video", "reel") or not v.media:
             raise PermanentError("youtube: only video uploads")
         path = v.media[0]

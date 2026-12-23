@@ -15,6 +15,7 @@ PERMS = {
     "users.manage": {"Super Admin", "Admin"},
     "settings.manage": {"Super Admin", "Admin"},
     "emergency.stop": {"Super Admin", "Admin", "Manager"},
+    "comment.reply": {"Super Admin", "Admin", "Manager", "Support"},
     "audit.read": {"Super Admin", "Admin", "Finance", "Analyst"},
     "read": set(ROLES),
 }
@@ -58,6 +59,14 @@ def create_app(db_url=None):
             resp.headers.setdefault(k, v)
         return resp
     app.state.eng = eng
+    def _secrets(name):
+        from server.dispatch import load_secret
+        return load_secret(name)
+    def _adapters():
+        from server.dispatch import ADAPTERS
+        return ADAPTERS
+    app.state.secrets = _secrets
+    app.state.adapters = type("LazyAdapters", (), {"get": staticmethod(lambda k: _adapters().get(k))})()
 
     def audit(c, uid, action, target="", detail=None, ok=True):
         c.execute(db.audit_log.insert().values(user_id=uid, action=action, target=str(target),
@@ -365,6 +374,56 @@ def create_app(db_url=None):
             if status:
                 q = q.where(db.publishing_jobs.c.status == status)
             return [{k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()} for r in c.execute(q).mappings()]
+
+    # ---------- comment inbox ----------
+    def _comment(r):
+        return {k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()}
+
+    @app.get("/comments")
+    def list_comments(status: str = "", limit: int = 200, u=Depends(need("read"))):
+        with eng.connect() as c:
+            q = select(db.comments).order_by(db.comments.c.id.desc()).limit(min(limit, 1000))
+            if status:
+                q = q.where(db.comments.c.status == status)
+            return [_comment(r) for r in c.execute(q).mappings()]
+
+    class ReplyIn(BaseModel):
+        text: str
+
+    @app.post("/comments/{cid}/reply")
+    def reply_comment(cid: int, b: ReplyIn, u=Depends(need("comment.reply"))):
+        from server import inbox
+        try:
+            return _comment(inbox.reply(eng, cid, b.text, u["id"], secrets=app.state.secrets, adapters=app.state.adapters))
+        except LookupError:
+            raise HTTPException(404, "no such comment")
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        except Exception as e:   # platform refused: say so without internals
+            raise HTTPException(502, "the platform did not take the reply: " + str(e)[:200])
+
+    @app.post("/comments/{cid}/escalate")
+    def escalate(cid: int, u=Depends(need("comment.reply"))):
+        with eng.begin() as c:
+            n = c.execute(update(db.comments).where(db.comments.c.id == cid, db.comments.c.status.in_(("new", "hidden")))
+                          .values(status="escalated")).rowcount
+            if not n:
+                raise HTTPException(409, "already answered or escalated")
+            audit(c, u["id"], "comment.escalate", cid)
+        return {"id": cid, "status": "escalated"}
+
+    class RuleIn(BaseModel):
+        on: bool
+
+    @app.post("/rules/reply-faq")
+    def rule_reply_faq(b: RuleIn, u=Depends(need("settings.manage"))):
+        with eng.begin() as c:
+            if c.execute(select(db.settings.c.key).where(db.settings.c.key == "rule_reply_faq")).first():
+                c.execute(update(db.settings).where(db.settings.c.key == "rule_reply_faq").values(value=b.on))
+            else:
+                c.execute(db.settings.insert().values(key="rule_reply_faq", value=b.on))
+            audit(c, u["id"], "rule.reply_faq", detail={"on": b.on})
+        return {"rule_reply_faq": b.on}
 
     @app.get("/jobs/{jid}/insights")
     def job_insights(jid: int, u=Depends(need("read"))):

@@ -110,6 +110,22 @@ analytics_snapshots = Table("analytics_snapshots", metadata,
     Column("source", String(40), nullable=False))
 
 
+comments = Table("comments", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("job_id", Integer, ForeignKey("publishing_jobs.id"), nullable=False, index=True),
+    Column("platform", String(40), nullable=False),
+    Column("ext_id", String(200), unique=True, nullable=False),
+    Column("author", String(200)),
+    Column("text", Text, nullable=False),
+    Column("at", DateTime),
+    Column("kind", String(20), nullable=False),          # spam | complaint | question | praise | other
+    Column("status", String(20), nullable=False),        # new | escalated | replied | hidden
+    Column("reply_text", Text),
+    Column("reply_ext_id", String(200)),
+    Column("replied_at", DateTime),
+    Column("replied_by", Integer))
+
+
 def make_engine(url=None):
     url = url or os.environ.get("AUTOPILOT_DB_URL", "sqlite:///autopilot.db")
     eng = create_engine(url, future=True)
