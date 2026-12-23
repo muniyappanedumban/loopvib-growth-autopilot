@@ -1,0 +1,51 @@
+{
+  "_note": "One block per brand. Account ids and tokens are NOT here: they come from AWS Secrets Manager (secret 'marketing-autopilot/<brand>'). Money limits default to 0 = no ad changes at all.",
+  "brands": {
+    "dendo": {
+      "name": "Dendo",
+      "pitch": "Food and parcel delivery at restaurant prices. No hidden charges. What you see is what you pay.",
+      "cities": ["Coimbatore", "Dharmapuri", "Bengaluru"],
+      "languages": ["Tamil", "English", "Kannada"],
+      "hashtags": ["#Dendo", "#KovaiFood", "#CoimbatoreFoodie", "#DharmapuriFood", "#BengaluruFood", "#FoodDelivery"],
+      "app_link": "https://play.google.com/store/apps/details?id=com.dendo.update.user",
+      "post_times": ["12:30", "19:30"],
+      "faq": {
+        "price|rate|cost|charge|fee|vilai": "Dendo shows the restaurant's own price. No hidden charges, no fake discounts. What you see is what you pay.",
+        "city|area|location|available|where|enga": "Dendo delivers in Coimbatore, Dharmapuri and Bengaluru right now. More cities soon!",
+        "order|download|app|link|install": "Order on the Dendo app: link in our bio.",
+        "rider|job|delivery partner|work|velai": "Want to ride with Dendo? Send us a message with your city and we will call you.",
+        "parcel|courier|send": "Yes! Dendo delivers parcels too. Open the app and choose Parcel."
+      },
+      "max_daily_ad_spend_inr": 0
+    },
+    "nxaride": {
+      "name": "Nxa Ride",
+      "pitch": "Fast, fair bike and cab rides.",
+      "cities": [],
+      "languages": ["Tamil", "English"],
+      "hashtags": ["#NxaRide"],
+      "app_link": "",
+      "post_times": ["09:00", "18:00"],
+      "faq": {
+        "order|download|app|link|install|book": "Book your ride on the Nxa Ride app: link in our bio.",
+        "city|area|location|available|where": "Send us your area and we will tell you if Nxa Ride is there.",
+        "driver|captain|job|work": "Want to drive with Nxa Ride? Send us a message with your city."
+      },
+      "max_daily_ad_spend_inr": 0
+    },
+    "loopvib": {
+      "name": "LoopVib",
+      "pitch": "Chat, share and make friends: made in India.",
+      "cities": [],
+      "languages": ["English", "Tamil"],
+      "hashtags": ["#LoopVib"],
+      "app_link": "https://loopvib.com",
+      "post_times": ["13:00", "20:30"],
+      "faq": {
+        "download|app|link|install|join": "Get LoopVib at loopvib.com",
+        "free|price|cost": "LoopVib is free to join."
+      },
+      "max_daily_ad_spend_inr": 0
+    }
+  }
+}
