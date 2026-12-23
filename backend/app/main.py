@@ -642,11 +642,14 @@ def create_app(db_url=None):
         langs: list[str] = []
         approval_mode: str = "each"
         start: str = ""          # YYYY-MM-DD; empty = tomorrow (India time)
+        segments: list[str] = []  # users|drivers|vendors|parcel; empty = everyone
 
     def _camp_out(c, r):
         from server.planner import progress
         d = {k: (str(v) if isinstance(v, (datetime,)) or hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
         d["progress"] = progress(c, dict(r))
+        from server.planner import segments_of
+        d["segments"] = segments_of(c, r["id"])
         return d
 
     @app.post("/campaigns-auto")
@@ -655,6 +658,8 @@ def create_app(db_url=None):
         if b.days not in (7, 30): raise HTTPException(400, "days must be 7 or 30")
         if not 1 <= b.posts_per_day <= 4: raise HTTPException(400, "1-4 posts a day")
         if b.approval_mode not in ("each", "auto_within_rules"): raise HTTPException(400, "approval_mode is each or auto_within_rules")
+        from server.planner import SEGMENTS
+        if [x for x in b.segments if x not in SEGMENTS]: raise HTTPException(400, "segments are users, drivers, vendors or parcel")
         start = date.fromisoformat(b.start) if b.start else (datetime.utcnow() + timedelta(hours=5, minutes=30)).date() + timedelta(days=1)
         with eng.begin() as c:
             if not c.execute(select(db.brands.c.id).where(db.brands.c.id == b.brand_id)).first(): raise HTTPException(404, "unknown brand")
@@ -664,7 +669,9 @@ def create_app(db_url=None):
             cid = c.execute(db.campaigns_auto.insert().values(brand_id=b.brand_id, goal=b.goal[:80], start=start, days=b.days, posts_per_day=b.posts_per_day,
                             platforms=b.platforms, cities=b.cities[:20], langs=b.langs[:10], status="running", approval_mode=b.approval_mode,
                             made=0, created_by=u["id"])).inserted_primary_key[0]
-            audit(c, u["id"], "campaign_auto.start", cid, {"days": b.days, "mode": b.approval_mode})
+            for sg in dict.fromkeys(b.segments):
+                c.execute(db.campaign_segments.insert().values(campaign_id=cid, segment=sg))
+            audit(c, u["id"], "campaign_auto.start", cid, {"days": b.days, "mode": b.approval_mode, "segments": b.segments})
             return _camp_out(c, c.execute(select(db.campaigns_auto).where(db.campaigns_auto.c.id == cid)).mappings().first())
 
     @app.get("/campaigns-auto")

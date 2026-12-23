@@ -64,6 +64,15 @@ def topic_for(brand_cfg, n, day, city, extra=None):
     return [f"{pitch}: {theme}", theme.capitalize(), f"{brand_cfg['name']} in {city}: {theme}"][n % 3]
 
 
+SEGMENTS = {"users": "for customers", "drivers": "for riders and drivers who want to earn", "vendors": "for restaurants and shops who want to join",
+            "parcel": "for people sending parcels"}
+
+
+def segments_of(c, cid):
+    return [r[0] for r in c.execute(select(db.campaign_segments.c.segment).where(db.campaign_segments.c.campaign_id == cid)
+                                    .order_by(db.campaign_segments.c.id))]
+
+
 def _plan_one(eng, camp, day, now, writer, auto_ok):
     brand_cfg = assets._brand(camp["brand_id"])
     cities = camp["cities"] or brand_cfg["cities"] or ["All India"]
@@ -72,6 +81,7 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
     with eng.connect() as c:
         seen = _recent_captions(c, camp["brand_id"], now)
         cal = _setting(c, "trend_calendar")
+        segs = segments_of(c, camp["id"])
     if isinstance(cal, str):
         try:
             cal = json.loads(cal)
@@ -84,6 +94,8 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
         caps = None
         for attempt in range(4):   # a new angle until no caption repeats one from the last 30 days
             topic = topic_for(brand_cfg, n + attempt, day, city, cal)
+            if segs:   # the audience rotates with each post
+                topic = f"{topic} ({SEGMENTS[segs[n % len(segs)]]})"
             got = writer(camp["brand_id"], topic, city, lang, camp["goal"], "")["posts"]
             caps = {p: got.get(PLATFORM_NAME.get(p, p)) for p in camp["platforms"] if got.get(PLATFORM_NAME.get(p, p))}
             if caps and not any(v.strip() in seen for v in caps.values()):

@@ -101,3 +101,13 @@ def test_writer_failure_retries_next_hour(tmp_path):
     def boom(*a): raise RuntimeError("down")
     assert planner.plan(eng, NOW, writer=boom) == {}
     assert planner.plan(eng, NOW + datetime.timedelta(hours=1), writer=TPL) == {x["id"]: 1}
+
+
+def test_segments_rotate_into_topics(tmp_path):
+    app, eng, c, h = env(tmp_path)
+    assert c.post("/campaigns-auto", json={"brand_id": "dendo", "days": 7, "platforms": ["instagram"], "segments": ["pilots"]}, headers=h).status_code == 400
+    r = camp(c, h, posts_per_day=2, segments=["drivers", "vendors", "drivers"])
+    assert r["segments"] == ["drivers", "vendors"]
+    seen = []
+    planner.plan(eng, NOW, lambda b, topic, *a: (seen.append(topic), TPL(b, topic, *a))[1])
+    assert any("drivers who want to earn" in t for t in seen) and any("restaurants and shops" in t for t in seen)

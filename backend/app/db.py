@@ -144,6 +144,12 @@ trend_items = Table("trend_items", metadata,   # one researched trend: source + 
     Column("created_at", DateTime, server_default=func.now(), nullable=False),
     Column("updated_at", DateTime))
 
+campaign_segments = Table("campaign_segments", metadata,   # who a one-tap campaign speaks to; none = everyone
+    Column("id", Integer, primary_key=True),
+    Column("campaign_id", Integer, nullable=False, index=True),
+    Column("segment", String(20), nullable=False),           # users|drivers|vendors|parcel
+    UniqueConstraint("campaign_id", "segment"))
+
 campaigns_auto = Table("campaigns_auto", metadata,
     Column("id", Integer, primary_key=True),
     Column("brand_id", String(20), ForeignKey("brands.id"), nullable=False),
