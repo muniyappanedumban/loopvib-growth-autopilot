@@ -151,3 +151,47 @@ def test_admin_page_served(env):
     c, _, _ = env
     r = c.get("/")
     assert r.status_code == 200 and "LoopVib Autopilot" in r.text and r.headers["x-frame-options"] == "DENY"
+
+
+def test_reject(env):
+    c, h, _ = env
+    pid = make_post(c, h)
+    assert c.post(f"/posts/{pid}/reject", headers=h).json()["status"] == "rejected"
+    assert c.post(f"/posts/{pid}/reject", headers=h).status_code == 409
+    m = login_as(c, h, "Marketing")
+    pid2 = c.post("/posts", json={"brand_id": "dendo", "title": "t2", "versions": [{"platform_id": "instagram", "caption": "x"}]}, headers=h).json()["id"]
+    assert c.post(f"/posts/{pid2}/reject", headers=m).status_code == 403
+
+
+def test_jobs_list_and_cancel(env):
+    c, h, _ = env
+    pid = make_post(c, h); c.post(f"/posts/{pid}/approve", headers=h)
+    c.post(f"/posts/{pid}/schedule", json={"run_at": "2030-01-01T10:00:00"}, headers=h)
+    jobs = c.get("/jobs?status=scheduled", headers=h).json(); assert len(jobs) == 1
+    jid = jobs[0]["id"]
+    assert c.post(f"/jobs/{jid}/cancel", headers=login_as(c, h, "Analyst")).status_code == 403
+    assert c.post(f"/jobs/{jid}/cancel", headers=h).json()["status"] == "cancelled"
+    assert c.post(f"/jobs/{jid}/cancel", headers=h).status_code == 409
+    assert c.get("/jobs?status=scheduled", headers=h).json() == []
+
+
+def test_suspend_reactivate(env):
+    c, h, _ = env
+    s = login_as(c, h, "Support")
+    sid = next(u["id"] for u in c.get("/users", headers=h).json() if u["role"] == "Support")
+    assert c.get("/posts", headers=s).status_code == 200
+    assert c.post(f"/users/{sid}/suspend", headers=h).json()["active"] is False
+    assert c.get("/posts", headers=s).status_code == 401           # sessions ended
+    assert c.post("/login", json={"email": "support@x.test", "password": PW}).status_code in (401, 403)
+    assert c.post(f"/users/{sid}/reactivate", headers=h).json()["active"] is True
+    assert c.post("/login", json={"email": "support@x.test", "password": PW}).status_code == 200
+    owner = next(u["id"] for u in c.get("/users", headers=h).json() if u["role"] == "Super Admin")
+    assert c.post(f"/users/{owner}/suspend", headers=h).status_code == 409   # last active Super Admin
+    a = login_as(c, h, "Admin")
+    assert c.post(f"/users/{owner}/suspend", headers=a).status_code in (403, 409)
+
+
+def test_logout(env):
+    c, h, _ = env
+    assert c.post("/logout", headers=h).json()["ok"] is True
+    assert c.get("/posts", headers=h).status_code == 401

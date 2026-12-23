@@ -295,6 +295,71 @@ def create_app(db_url=None):
         return {"approval_id": aid, "status": "approved"}
 
     # ---------- audit ----------
+    # ---------- reject / jobs / users state / logout ----------
+    @app.post("/posts/{pid}/reject")
+    def reject(pid: int, u=Depends(need("post.approve"))):
+        with eng.begin() as c:
+            n = c.execute(update(db.posts).where(db.posts.c.id == pid, db.posts.c.status == "awaiting_approval")
+                          .values(status="rejected")).rowcount
+            if not n:
+                raise HTTPException(409, "not waiting for approval")
+            c.execute(update(db.approvals).where(db.approvals.c.kind == "post", db.approvals.c.ref_id == pid)
+                      .values(status="rejected", decided_by=u["id"], decided_at=datetime.utcnow()))
+            audit(c, u["id"], "post.reject", pid)
+        return {"id": pid, "status": "rejected"}
+
+    @app.get("/jobs")
+    def list_jobs(status: str = "", limit: int = 200, u=Depends(need("read"))):
+        with eng.connect() as c:
+            q = select(db.publishing_jobs).order_by(db.publishing_jobs.c.id.desc()).limit(min(limit, 1000))
+            if status:
+                q = q.where(db.publishing_jobs.c.status == status)
+            return [{k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()} for r in c.execute(q).mappings()]
+
+    @app.post("/jobs/{jid}/cancel")
+    def cancel_job(jid: int, u=Depends(need("post.approve"))):
+        with eng.begin() as c:
+            n = c.execute(update(db.publishing_jobs).where(db.publishing_jobs.c.id == jid,
+                          db.publishing_jobs.c.status.in_(("scheduled", "paused"))).values(status="cancelled")).rowcount
+            if not n:
+                raise HTTPException(409, "only scheduled or paused jobs can be cancelled")
+            audit(c, u["id"], "job.cancel", jid)
+        return {"id": jid, "status": "cancelled"}
+
+    def _set_active(uid, on, u):
+        with eng.begin() as c:
+            t = c.execute(select(db.users).where(db.users.c.id == uid)).mappings().first()
+            if not t:
+                raise HTTPException(404, "no such user")
+            if not on and t["role"] == "Super Admin" and t["active"]:
+                left = c.execute(select(func.count()).select_from(db.users).where(db.users.c.role == "Super Admin",
+                                 db.users.c.active == True, db.users.c.id != uid)).scalar()  # noqa: E712
+                if not left:
+                    raise HTTPException(409, "the last active Super Admin cannot be suspended")
+            if t["role"] == "Super Admin" and u["role"] != "Super Admin":
+                raise HTTPException(403, "only a Super Admin can change a Super Admin")
+            c.execute(update(db.users).where(db.users.c.id == uid).values(active=on))
+            if not on:
+                c.execute(db.sessions.delete().where(db.sessions.c.user_id == uid))
+            audit(c, u["id"], "user.reactivate" if on else "user.suspend", uid)
+        return {"id": uid, "active": on}
+
+    @app.post("/users/{uid}/suspend")
+    def suspend(uid: int, u=Depends(need("users.manage"))):
+        return _set_active(uid, False, u)
+
+    @app.post("/users/{uid}/reactivate")
+    def reactivate(uid: int, u=Depends(need("users.manage"))):
+        return _set_active(uid, True, u)
+
+    @app.post("/logout")
+    def logout(authorization: str = Header(default=""), u=Depends(current_user)):
+        th = hashlib.sha256(authorization.removeprefix("Bearer ").strip().encode()).hexdigest()
+        with eng.begin() as c:
+            c.execute(db.sessions.delete().where(db.sessions.c.token_hash == th))
+            audit(c, u["id"], "logout")
+        return {"ok": True}
+
     @app.get("/audit")
     def read_audit(limit: int = 200, u=Depends(need("audit.read"))):
         with eng.connect() as c:

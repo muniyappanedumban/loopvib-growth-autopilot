@@ -406,7 +406,7 @@ async function pull(){const [me,posts,st]=await Promise.all([call('GET','/me'),c
  const can=x=>me.can.includes(x);
  if(can('audit.read'))S.audit=(await call('GET','/audit')).map(a=>({at:a.at,who:a.user_id??'',brand:'',what:a.action+(a.target?' '+a.target:''),ok:a.ok}));
  if(can('users.manage'))S.users=(await call('GET','/users')).map(u=>({id:u.id,n:u.email,r:u.role,s:u.active?'active':'suspended'}));
- API.plat=await call('GET','/platforms')}
+ API.plat=await call('GET','/platforms');API.jobs=await call('GET','/jobs')}
 async function connect(){try{await call('GET','/health');API.reach=true}catch(e){API.reach=false;API.on=false;banner();return}
  if(!API.tok){API.on=false;banner();showLogin();return}
  try{await pull();API.on=true}catch(e){API.on=false;toast('Server: '+e.message)}banner();render()}
@@ -414,11 +414,14 @@ async function act(fn,ok){try{await fn();await pull();toast(ok);render()}catch(x
 const _platV=V.connect;V.connect=()=>_platV()+(API.on&&API.plat?`<div class="card scroll" style="margin-top:12px"><h2>Platforms on the server</h2><table><thead><tr><th>Platform</th><th>Cost</th><th>Auto publish</th><th>India</th><th>On</th></tr></thead><tbody>${API.plat.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cost_class)}</td><td>${p.auto_publish?'yes':'no'}</td><td>${p.india_ok?'yes':'no'}</td><td>${p.enabled?'yes':'no'}</td></tr>`).join('')}</tbody></table></div>`:'');
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.api){e.stopImmediatePropagation();if(d.api==='login')showLogin();if(d.api==='close')$('apilogin').style.display='none';
-  if(d.api==='out'){API.tok='';API.on=false;sessionStorage.removeItem('lvap.tok');S.posts=S.posts.filter(p=>!p.api);banner();render()}
+  if(d.api==='out'){call('POST','/logout').catch(()=>{});API.tok='';API.on=false;sessionStorage.removeItem('lvap.tok');S.posts=S.posts.filter(p=>!p.api);banner();render()}
   if(d.api==='base'){const v=window.prompt('Autopilot server address (empty = this site)',API.base);if(v!==null){API.base=v.trim().replace(/\/$/,'');localStorage.setItem('lvap.api',API.base);connect()}}return}
  if(!API.on)return;
  const P=id=>S.posts.find(x=>x.id==id);
  if(t.id==='estop'){e.stopImmediatePropagation();act(()=>call('POST','/emergency-stop',{on:!S.paused}),S.paused?'Resumed':'Everything paused');return}
+ if(d.rj&&P(d.rj)?.api){e.stopImmediatePropagation();act(()=>call('POST',`/posts/${P(d.rj).api}/reject`),'Rejected');return}
+ if(d.jca){e.stopImmediatePropagation();act(()=>call('POST',`/jobs/${d.jca}/cancel`),'Job cancelled');return}
+ if(d.usus&&S.users[d.usus]?.id){e.stopImmediatePropagation();const u=S.users[d.usus];act(()=>call('POST',`/users/${u.id}/${u.s==='active'?'suspend':'reactivate'}`),u.s==='active'?'Suspended':'Reactivated');return}
  if(d.ap&&P(d.ap)?.api){e.stopImmediatePropagation();act(()=>call('POST',`/posts/${P(d.ap).api}/approve`),'Approved');return}
  if(d.sch&&P(d.sch)?.api){e.stopImmediatePropagation();const at=new Date(Date.now()+15*60000).toISOString().slice(0,19);act(()=>call('POST',`/posts/${P(d.sch).api}/schedule`,{run_at:at}).then(r=>toast(r.jobs_created+' job(s) made')),'Scheduled');return}
  if(d.act==='toq'){e.stopImmediatePropagation();if(!gen.Instagram){toast('Write the post first');return}
@@ -428,6 +431,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   act(()=>call('POST','/users',{email:em,password:pw,role:$('ur').value}),'User added');return}
 },true);
 document.addEventListener('change',e=>{if(API.on&&e.target.id==='zc'){e.stopImmediatePropagation();act(()=>call('POST','/zero-cost-mode',{on:e.target.checked}),'Saved')}},true);
+const _queue=V.queue;V.queue=()=>_queue()+(API.on?`<div class="card scroll" style="margin-top:12px"><h2>Publishing jobs on the server</h2>${(API.jobs||[]).length?`<table><thead><tr><th>Job</th><th>Run at</th><th>Status</th><th>Tries</th><th>Result</th><th></th></tr></thead><tbody>${API.jobs.map(j=>`<tr><td>${j.id}</td><td>${esc(j.run_at)}</td><td>${esc(j.status)}</td><td>${j.attempts}</td><td>${j.external_url?`<a href="${esc(j.external_url)}" target="_blank" rel="noopener">open</a>`:esc(j.last_error||'')}</td><td>${['scheduled','paused'].includes(j.status)?`<button data-jca="${j.id}">Cancel</button>`:''}</td></tr>`).join('')}</tbody></table>`:empty('No jobs yet. Approve and schedule a post.')}</div>`:'');
 const _users=V.users;V.users=()=>{let h=_users();if(API.on)h=h.replace('placeholder="Name"','placeholder="Email"');return h};
 
 route();connect();
