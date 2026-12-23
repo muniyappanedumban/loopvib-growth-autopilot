@@ -140,6 +140,11 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
         seen = _recent_captions(c, camp["brand_id"], now)
         cal = _setting(c, "trend_calendar")
         segs = segments_of(c, camp["id"])
+        try:   # page check: lean towards the kind of post that got the most real engagement (3+ posts, 28 days)
+            from server.pagecheck import best_kind
+            best = best_kind(c, camp["brand_id"])
+        except Exception:
+            best = None
     if isinstance(cal, str):
         try:
             cal = json.loads(cal)
@@ -163,6 +168,8 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
                 topic = topic_for(brand_cfg, n + attempt, day, city, cal)
             if segs:   # the audience rotates with each post
                 topic = f"{topic} ({SEGMENTS[segs[n % len(segs)]]})"
+            if best:
+                topic = f"{topic}. Our {best} posts get the most likes and comments lately: write for that kind"
             got = writer(camp["brand_id"], topic, city, lang, camp["goal"], "")["posts"]
             caps = {p: got.get(PLATFORM_NAME.get(p, p)) for p in camp["platforms"] if got.get(PLATFORM_NAME.get(p, p))}
             from server import reach   # every draft is checked and fixed for reach before it reaches the owner

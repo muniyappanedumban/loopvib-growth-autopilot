@@ -1007,6 +1007,70 @@ def create_app(db_url=None):
     app.include_router(places.router(eng, audit, need))
     from . import boost
     app.include_router(boost.router(eng, audit, need))
+
+    # ---------- free videos from photos, face-series kit, page check (server/videomaker.py, server/pagecheck.py) ----------
+    from server import videomaker, pagecheck
+    BNAME = {"dendo": "Dendo", "nxa": "Nxa Ride", "lv": "LoopVib"}
+
+    class PhotoVideo(BaseModel):
+        brand: str; photo_ids: list[int]; lines: list[str] = []; preset: str = "reel_9x16"; title: str = ""
+
+    @app.post("/videos/from-photos")
+    def video_from_photos(b: PhotoVideo, u=Depends(need("post.write"))):
+        if b.brand not in BNAME or b.preset not in videomaker.SIZES or not 1 <= len(b.photo_ids) <= 12:
+            raise HTTPException(422, "brand, a size and 1-12 photos are needed")
+        try:
+            row = videomaker.make_from_assets(eng, b.brand, BNAME[b.brand], b.photo_ids, [x[:120] for x in b.lines], b.preset, b.title[:80])
+        except (LookupError, ValueError) as e:
+            raise HTTPException(422, str(e))
+        except Exception as e:
+            raise HTTPException(500, f"the video could not be made: {e}"[:300])
+        with eng.begin() as c:
+            audit(c, u["id"], "video.from_photos", str(row["id"]), {"photos": b.photo_ids})
+        from server import library
+        return library.row_out(row) if hasattr(library, "row_out") else row
+
+    class KitIn(BaseModel):
+        brand: str; topic: str = ""
+
+    @app.post("/face-kit")
+    def new_kit(b: KitIn, u=Depends(need("post.write"))):
+        if b.brand not in BNAME:
+            raise HTTPException(422, "brand is dendo, nxa or lv")
+        topic = b.topic.strip()
+        if not topic:
+            from server import planner, assets as _as
+            cfg = _as._brand(b.brand); n = len(videomaker.list_kits(eng, b.brand))
+            topic = f"{(cfg.get('cities') or ['India'])[0]}: {planner.SERIES[n % len(planner.SERIES)]}"
+        w = getattr(app.state, "writer", None)
+        return videomaker.face_kit(eng, b.brand, BNAME[b.brand], topic[:200], writer=w if callable(w) else None)
+
+    @app.get("/face-kit")
+    def kits(brand: str, u=Depends(need("read"))):
+        return videomaker.list_kits(eng, brand)
+
+    class Attach(BaseModel):
+        asset_id: int
+
+    @app.post("/face-kit/{kid}/attach")
+    def attach(kid: int, b: Attach, u=Depends(need("post.write"))):
+        try:
+            out = videomaker.attach_clip(eng, kid, b.asset_id, u["id"])
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "facekit.attach", str(kid), out)
+        return out
+
+    @app.get("/page-check")
+    def page_check(brand: str, u=Depends(need("read"))):
+        return pagecheck.report(eng, brand)
+
+    @app.post("/page-check/refresh")
+    def page_refresh(u=Depends(need("post.write"))):
+        return {"pages_saved": pagecheck.snapshot(eng)}
     db.metadata.create_all(eng)   # tables of the routers above
 
     class ExplainIn(BaseModel):
