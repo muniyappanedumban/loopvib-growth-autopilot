@@ -921,6 +921,28 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-bo]'
  else if(v==='go'){await call('POST','/boost/'+id+'/launch')}
  else{await call('POST','/boost/'+id+'/'+v);toast({pause:'Paused',resume:'Resumed',stop:'Stopped'}[v])}
  await boPull()}catch(err){toast(String(err.message||err));boPull()}},true);
+/* Simple: one sentence per screen, first tabs visible and the rest under More, plain words, aligned layout */
+const PURPOSE={tour:'A short walk through this panel, one step at a time.',raji:'Tell RAJI what you want in plain words; it plans and drafts for you.',approvals:'Check what RAJI made and say yes or no.',studio:'Write posts and keep your videos in one place.',calendar:'See what goes out and when.',boost:'Ask to boost a post. Nothing is spent until the owner says yes.',analytics:'See how your posts and ads did.',settings:'Connect accounts, add your team and set the rules.'};
+const SHOWN={raji:2,approvals:2,studio:3,calendar:2,boost:1,analytics:2,settings:4};
+SEVEN.forEach(([k,,tabs])=>{V[k]=()=>{const t=tabs.some(x=>x[0]===TAB[k])?TAB[k]:tabs[0][0],n=SHOWN[k]||2,vis=tabs.slice(0,n),more=tabs.slice(n),inMore=more.some(x=>x[0]===t);
+ const btn=([id,l])=>`<button role="tab" aria-selected="${id===t}" class="${id===t?'p':''}" data-tab7="${k}:${id}">${esc(l.replace(/^Settings: /,'').replace(/^Inbox: /,'').replace(/^Ideas: /,''))}</button>`;
+ return `<div class="tabs7" role="tablist">${vis.map(btn).join('')}${more.length?`<details class="more7"${inMore?' open':''}><summary>More ▾</summary><div class="tabs7">${more.map(btn).join('')}</div></details>`:''}</div>`+(OLDV[t]?OLDV[t]():empty('Nothing here yet.'))}});
+SEVEN[0][2].splice(2,3,['assistants','Assistants'],['rules','Rules'],['models','Writing engine']);
+OLDV.assistants=()=>`<div class="card"><h2>Assistants</h2><p class="mute">Turn each helper on or off.</p>${AS.map((a,i)=>{const s=S.ast[i];return `<div class="feat"><span><b>${esc(a[0])}</b><br><span class="mute">${esc(a[2])}</span></span><button data-aon="${i}" aria-pressed="${!!s.on}">${s.on?'On':'Off'}</button></div>`}).join('')}</div>`;
+const _render7=render;render=function(){_render7();const p=PURPOSE[cur];if(p)$('sub').textContent=p+' · '+B[S.brand].n;
+ document.querySelectorAll('#views .note,#views .mute').forEach(e=>{if(/model gateway|permission level|idem|secret_ref|status labels are honest/i.test(e.textContent))e.remove()})};
+(()=>{const s=document.createElement('style');s.textContent=`
+:root{--s1:8px;--s2:16px;--s3:24px;--s4:32px}
+#views .grid{gap:var(--s2);align-items:stretch}#views .grid>.card{height:100%;box-sizing:border-box}
+#views .card{padding:var(--s3)}#views .card+.card,#views .grid+.card,#views .card+.grid{margin-top:var(--s2)}
+.tabs7{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;margin-bottom:var(--s2)}.more7{display:inline-block}.more7 summary{cursor:pointer;padding:8px 12px;border-radius:10px;list-style:none}.more7[open] .tabs7{margin:var(--s1) 0 0}
+#views .row{align-items:center}#views button{line-height:1.2;min-height:40px}
+#views label{display:flex;flex-direction:column;gap:4px}#views label.sw{flex-direction:row;justify-content:space-between}
+#views table{width:100%;border-collapse:collapse}#views thead th{position:sticky;top:0;background:var(--card,#16162a);z-index:1}
+#views td,#views th{padding:8px}#views td:not(:first-child),#views th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#apilogin{z-index:300!important;background:rgba(0,0,0,.55)!important}#apilogin>*{max-width:min(420px,92vw);margin:auto}
+@media (max-width:1024px){#views .grid.g2,#views .grid.g3{grid-template-columns:1fr}}
+@media (max-width:390px){#views .card{padding:var(--s2)}.tabs7 button{flex:1 1 45%}}`;document.head.appendChild(s)})();
 route();connect();
 }
 </script>
