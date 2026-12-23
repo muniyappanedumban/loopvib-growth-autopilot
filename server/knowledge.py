@@ -76,6 +76,40 @@ def load(eng, pages):
     return n
 
 
+FACT_FILES = {"dendo_facts.json": "dendo", "lv_facts.json": "lv", "nxa_facts.json": "nxa"}
+
+
+def fact_pages(folder=None):
+    """knowledge/<brand>_facts.json: {key: {text, source}} read from our own code and docs (read-only)."""
+    folder = folder or os.path.dirname(SNAPSHOT)
+    out = {}
+    for fn, brand in FACT_FILES.items():
+        p = os.path.join(folder, fn)
+        if not os.path.exists(p):
+            continue
+        for k, v in json.load(open(p, encoding="utf-8")).items():
+            if isinstance(v, dict) and v.get("text"):
+                out[(brand, ("code:" + re.sub(r"[^a-z0-9_-]+", "-", k.lower()))[:80])] = (v["text"][:MAX_PAGE], str(v.get("source", fn))[:300])
+    return out
+
+
+def load_facts(eng, items):
+    from backend.app.ops import memory
+    db.metadata.create_all(eng)
+    n = 0; now = datetime.utcnow()
+    with eng.begin() as c:
+        for (b, key), (text, src) in items.items():
+            row = c.execute(select(memory.c.id, memory.c.value).where(memory.c.brand_id == b, memory.c.key == key)).first()
+            if row and row.value == text:
+                continue
+            if row:
+                c.execute(update(memory).where(memory.c.id == row.id).values(value=text, source=src, updated_at=now))
+            else:
+                c.execute(memory.insert().values(brand_id=b, key=key, value=text, source=src, updated_at=now))
+            n += 1
+    return n
+
+
 def facts(eng, brand, topic="", limit=1800):
     """The most relevant own-page text for this brand and topic, for the writer prompt."""
     from backend.app.ops import memory
@@ -85,7 +119,7 @@ def facts(eng, brand, topic="", limit=1800):
     except Exception:
         return ""
     words = {w for w in re.findall(r"[a-z]{4,}", (topic or "").lower())}
-    rows.sort(key=lambda r: (-sum(w in r.value.lower() for w in words), not r.key.startswith("page:/products"), r.key))
+    rows.sort(key=lambda r: (-sum(w in r.value.lower() for w in words), not (r.key.startswith("page:/products") or r.key.startswith("code:")), r.key))
     out, size = [], 0
     for r in rows:
         if size >= limit:
@@ -102,4 +136,4 @@ if __name__ == "__main__":
         pages = {}
     if not pages and os.path.exists(SNAPSHOT):
         pages = json.load(open(SNAPSHOT, encoding="utf-8"))
-    print({"pages": len(pages), "changed": load(eng, pages)})
+    print({"pages": len(pages), "changed": load(eng, pages), "facts_changed": load_facts(eng, fact_pages())})

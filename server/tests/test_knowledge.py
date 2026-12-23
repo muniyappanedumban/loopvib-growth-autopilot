@@ -23,3 +23,13 @@ def test_load_upserts_by_page_and_brand_and_facts_ranked(tmp_path):
 def test_fetch_uses_sitemap():
     site = {knowledge.SITEMAP: "<loc>https://loopvib.com/a</loc>", "https://loopvib.com/a": "<p>Page A text here</p>"}
     assert knowledge.fetch(get=site.__getitem__) == {"https://loopvib.com/a": "Page A text here"}
+
+
+def test_fact_files_load_per_brand(tmp_path):
+    import json
+    (tmp_path / "dendo_facts.json").write_text(json.dumps({"Vendor Sign Up": {"text": "Vendors register with shop details.", "source": "app/vendor.php"}, "bad": "x"}))
+    items = knowledge.fact_pages(str(tmp_path))
+    assert list(items) == [("dendo", "code:vendor-sign-up")]
+    e = db.make_engine(f"sqlite:///{tmp_path/'f.db'}")
+    assert knowledge.load_facts(e, items) == 1 and knowledge.load_facts(e, items) == 0
+    assert "Vendors register" in knowledge.facts(e, "dendo", "vendor")
