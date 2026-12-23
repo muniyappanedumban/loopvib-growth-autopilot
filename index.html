@@ -356,7 +356,7 @@ $('legend').innerHTML=ST.map((s,i)=>`<span><span class="sd s${i}"></span>${s.spl
 $('paused').style.display=S.paused?'block':'none';$('estop').textContent=S.paused?'Resume automation':'Emergency stop';
 renderNav();wire();save();const ch=$('chat');if(ch)ch.scrollTop=1e6}
 function route(){const h=location.hash.slice(1);cur=ALL.some(x=>x[0]===h)?h:'overview';render();scrollTo(0,0)}
-addEventListener('hashchange',route);$('q').addEventListener('input',renderNav);
+addEventListener('hashchange',()=>route());$('q').addEventListener('input',renderNav);
 
 function wire(){const f=$('files');if(f)f.onchange=e=>[...e.target.files].forEach(addFile);
 const pl=$('plat');if(pl)pl.onchange=showOut;const gp=$('gpost');if(gp){const up=()=>{const p=S.posts.find(x=>x.id==gp.value);const t=encodeURIComponent(p?.full||p?.x||'');$('glink').href=cur==='whatsapp'?'https://wa.me/?text='+t:'https://t.me/share/url?url=https%3A%2F%2Floopvib.com&text='+t};gp.onchange=up;up()}
@@ -857,6 +857,70 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-lo]'
  else if(v==='arch'){const d=await call('GET','/locations/live?archived=true&brand='+BRANDID[S.brand]);$('lo_arch').innerHTML=d.locations.map(z=>`<div class="feat"><span>${esc(z.name)} · ${z.radius_km} km</span><button data-lo="res" data-id="${z.id}">Restore</button></div>`).join('')||empty('Nothing removed.')}
  else if(v==='res'){await call('POST','/locations/'+id,{archived:false});toast('Restored');lmPull(true)}}catch(err){toast(String(err.message||err))}},true);
 document.addEventListener('change',async e=>{const i=e.target.closest('[data-lor]');if(!i)return;e.stopImmediatePropagation();try{await call('POST','/locations/'+i.dataset.lor,{radius_km:+i.value});toast('Radius saved');lmPull(true)}catch(err){toast(String(err.message||err))}},true);
+/* Owner scope 23 Dec: 7 menu items, everything else hidden (code kept, nothing deleted) */
+const SEVEN=[
+['raji','RAJI',[['raji','Command centre'],['campaigns','Campaigns'],['assistants','Settings: assistants'],['rules','Settings: rules'],['models','Settings: models']]],
+['approvals','Approvals',[['approvals','Approval centre'],['comments','Inbox: comments'],['inbox','Inbox: messages'],['autoreply','Inbox: auto-reply']]],
+['studio','Content & Videos',[['studio','Write'],['trends','Ideas: trends'],['festivals','Ideas: festivals'],['library','Video library'],['editor','Video editor'],['maker','Carousel and thumbnail'],['formats','Formats'],['assets','Assets']]],
+['calendar','Calendar',[['calendar','Calendar'],['queue','Queue'],['publishall','Publish everywhere'],['campaigns','Campaigns']]],
+['boost','Ads & Boost',[['boost','Boost'],['ads','Ad manager'],['billing','Ad accounts and ledger'],['inapp','LoopVib in-app ads'],['installs','Install funnel']]],
+['analytics','Results',[['analytics','Analytics'],['reports','Reports and CSV'],['followers','Followers'],['viral','Viral engine'],['pagegrowth','Page growth'],['reach','Reach targets']]],
+['settings','Settings',[['connect','Connect accounts'],['accounts','Social accounts'],['telegram','Telegram'],['integrations','Integrations'],['team','Team & sign-in'],['alerts','Alerts'],['notifications','Notifications'],['brand','Brand rules'],['advanced','Advanced']]]];
+const OLDV=Object.assign({},V),TAB=JSON.parse(localStorage['lvap.tab']||'{}'),PARENT={};
+SEVEN.forEach(([k,,tabs])=>tabs.forEach(([t])=>{if(!PARENT[t])PARENT[t]=k}));
+OLDV.advanced=()=>`<div class="card"><div class="row sp"><h2>Zero-cost mode</h2><label class="row"><input type="checkbox" id="zc" ${S.zero!==false?'checked':''} style="width:22px;height:22px"><b>${S.zero!==false?'ON':'OFF'}</b></label></div><p class="mute">While ON, no money can be spent anywhere. Only the owner can turn it off.</p></div><div style="margin-top:12px">${OLDV.health()}</div><div style="margin-top:12px">${OLDV.audit()}</div>`;
+NAV.length=0;NAV.push(['LoopVib Autopilot',[['tour','Start here: Learn Route',1]].concat(SEVEN.map(([k,l])=>[k,l,1]))]);
+ALL.length=0;ALL.push(...NAV[0][1]);
+SEVEN.forEach(([k,,tabs])=>{V[k]=()=>{const t=tabs.some(x=>x[0]===TAB[k])?TAB[k]:tabs[0][0];
+ return `<div class="row" role="tablist" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${tabs.map(([id,l])=>`<button role="tab" aria-selected="${id===t}" class="${id===t?'p':''}" data-tab7="${k}:${id}">${esc(l)}</button>`).join('')}</div>`+(OLDV[t]?OLDV[t]():empty('Nothing here yet.'))}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab7]');if(!b)return;e.stopImmediatePropagation();const[k,t]=b.dataset.tab7.split(':');TAB[k]=t;localStorage['lvap.tab']=JSON.stringify(TAB);render()},true);
+const _route7=route;route=function(){const h=location.hash.slice(1);if(!ALL.some(x=>x[0]===h)){if(PARENT[h])TAB[PARENT[h]]=h;location.replace('#'+(PARENT[h]||'raji'));return}_route7()};
+(()=>{const st=document.createElement('style');st.textContent='#feats,#legend{display:none}#feats:not(#x){}';document.head.appendChild(st);const f=$('feats');if(f)f.closest('.card').style.display='none';document.querySelectorAll('p.note').forEach(p=>{if(p.textContent.startsWith('Preview for approval'))p.remove()})})();
+TOUR.length=0;TOUR.push(
+['Choose your brand','The buttons at the top switch between Dendo, Nxa Ride and LoopVib. Every screen then shows only that brand.','raji','#brands'],
+['RAJI','Type what you want in plain words, for example "Plan 7 days of Dendo posts for Coimbatore". The Campaigns tab makes a 7 or 30 day plan for an audience and city in one tap. Settings holds the assistants, rules and models.','raji','#views [role=tablist]'],
+['Approvals','Every draft and every money request waits here. Press Approve or Reject. The Inbox tabs hold comments, messages and auto-replies.','approvals','#views [role=tablist]'],
+['Content & Videos','Write a post for every platform at once, get ideas from trends and festivals, and upload videos (checked and subtitled for you).','studio','#views [role=tablist]'],
+['Calendar','See what goes out on which day, and the queue of waiting, sent or failed posts.','calendar','#views [role=tablist]'],
+['Ads & Boost','Ask to boost a post in a city. Nothing is ever spent until the owner approves, and nothing at all while zero-cost mode is on.','boost','#views [role=tablist]'],
+['Results','Analytics, followers and reach, plus reports you can download as CSV.','analytics','#views [role=tablist]'],
+['Settings','Connect accounts (free), team and sign-in, alerts and brand rules. Advanced holds the zero-cost switch, system health and the audit log.','settings','#views [role=tablist]'],
+['Emergency stop','The red button at the top pauses everything at once.','raji','#estop']);
+F.tour=[];
+
+/* Ads & Boost -> /boost (one form, Super Admin approves, nothing spent without approval) */
+const BO={d:null,b:''};const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+async function boPull(){try{BO.d=await call('GET','/boost?brand='+BRANDID[S.brand]);BO.b=S.brand;if(cur==='boost')render()}catch(e){}}
+OLDV.boost=()=>{if(!API.on)return needSign('Ads & Boost');if(!BO.d||BO.b!==S.brand){boPull();return empty('Loading…')}const d=BO.d,br=BRANDID[S.brand],sa=S.role==='Super Admin';
+ const cs=d.cities[br]||{live:[],later:[]},posts=[...new Map((S.posts||[]).filter(p=>p.api&&p.b===S.brand&&/approved|scheduled|published|posted/i.test(p.s)).map(p=>[p.api,p])).values()];
+ const cap=k=>d.caps[k]?`${inr(d.used[k])} of ${inr(d.caps[k])}`:'not set',sg=d.suggestion,f=BO.pre||{};
+ return `<div class="banner" style="display:block;background:${d.zero_cost_mode?'#f0b35a':'#2f9e6a'};color:#1b1400">${d.zero_cost_mode?'Zero-cost mode is ON, so no ads run and nothing is spent.':'Nothing is spent without the owner\'s approval.'}</div>
+${sg?`<div class="card" style="margin-top:12px"><div class="feat"><span><b>RAJI suggests:</b> boost "${esc(sg.title)}" (${sg.engagement} likes, comments and shares in 7 days) with ${inr(sg.daily_inr)} a day for ${sg.days} days?</span><span class="row" style="gap:6px"><button class="p" data-bo="yes">Yes</button><button data-bo="no">No</button></span></div></div>`:''}
+<div class="grid g2" style="margin-top:12px"><div class="card"><h2>Boost a post</h2><div class="grid" style="gap:8px;margin-top:8px">
+<select id="bo_p" aria-label="Approved post">${posts.map(p=>`<option value="${p.api}" ${f.post_id==p.api?'selected':''}>${esc(p.x)}</option>`).join('')||'<option value="">No approved posts yet</option>'}</select>
+<div class="grid g2" style="gap:8px"><select id="bo_pl" aria-label="Platform">${Object.entries(d.platforms).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><select id="bo_g" aria-label="Goal">${[['reach','Reach'],['installs','App installs'],['profile_visits','Profile visits'],['messages','Messages']].map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+<select id="bo_c" aria-label="City">${cs.live.map(c=>`<option>${esc(c)}</option>`).join('')}${cs.later.map(c=>`<option disabled>${esc(c)} (after New Year)</option>`).join('')}</select>
+${br==='lv'?`<div class="grid g2" style="gap:8px"><input id="bo_pin" placeholder="Optional pin: lat, lng"><input id="bo_km" type="number" min="1" max="100" placeholder="km radius"></div>`:`<input id="bo_km" type="number" min="1" max="100" placeholder="Optional km radius around the city">`}
+<div class="grid g2" style="gap:8px"><input id="bo_l" value="English" aria-label="Language"><span class="row" style="gap:6px"><input id="bo_a1" type="number" min="18" value="18" aria-label="Youngest age" style="width:70px">to<input id="bo_a2" type="number" max="65" value="65" aria-label="Oldest age" style="width:70px"></span></div>
+<div class="grid g2" style="gap:8px"><input id="bo_d" type="number" min="1" placeholder="₹ per day" value="${f.daily_inr||''}" aria-label="Rupees per day"><input id="bo_n" type="number" min="1" max="90" placeholder="Days" value="${f.days||''}" aria-label="Days"></div>
+<input id="bo_s" type="date" aria-label="Start date" value="${new Date(Date.now()+864e5).toISOString().slice(0,10)}">
+<p id="bo_t" class="mute">Total: fill in ₹ per day and days.</p><p class="mute">Ages 18+ only. No targeting by health, religion, caste or politics. The post is checked for size, wording and prices before it is sent.</p>
+<button class="p" data-bo="ask">Send for approval</button></div></div>
+<div class="card"><h2>Monthly caps</h2><p>${B[S.brand].n}: ${cap(br)}<br>All brands: ${cap('overall')}</p>${sa?`<div class="row" style="gap:6px"><select id="bo_ck"><option value="${br}">${B[S.brand].n}</option><option value="overall">All brands</option></select><input id="bo_cap" type="number" min="0" placeholder="₹ a month" aria-label="Monthly cap"><button data-bo="cap">Save</button></div>`:'<p class="mute">Only the owner sets caps.</p>'}
+<h3 style="margin-top:12px">Ad accounts</h3>${Object.entries(d.accounts).map(([k,v])=>`<div class="feat"><span>${d.platforms[k]}</span><span class="tag">${v?'connected':'not connected'}</span></div>`).join('')}</div></div>
+<div class="card" style="margin-top:12px"><h2>Requests</h2>${d.requests.map(r=>`<div class="feat"><span><b>${esc(d.platforms[r.platform]||r.platform)}</b> · ${esc(r.city)}${r.km?' · '+r.km+' km':''} · ${inr(r.daily_inr)} × ${r.days} days = ${inr(r.total_inr)} · from ${r.start}<br><span class="mute">${{pending:'waiting for the owner',approved_waiting_account:'approved, waiting for the ad account',running:'running',paused:'paused',stopped:'stopped',rejected:'rejected',platform_rejected:'rejected by the platform',done:'finished'}[r.status]||esc(r.status)}${r.comment?' · “'+esc(r.comment)+'”':''}</span></span>${sa?`<span class="row" style="gap:6px">${r.status==='pending'?`<button class="p" data-bo="ok" data-id="${r.id}">Approve</button><button data-bo="rej" data-id="${r.id}">Reject</button>`:''}${r.status==='approved_waiting_account'?`<button data-bo="go" data-id="${r.id}">Start</button>`:''}${['running','approved_waiting_account'].includes(r.status)?`<button data-bo="pause" data-id="${r.id}">Pause</button>`:''}${r.status==='paused'?`<button data-bo="resume" data-id="${r.id}">Resume</button>`:''}${['pending','running','paused','approved_waiting_account'].includes(r.status)?`<button data-bo="stop" data-id="${r.id}">Stop</button>`:''}</span>`:''}</div>`).join('')||empty('No boost requests yet.')}</div>
+<div class="card scroll" style="margin-top:12px"><h2>Results for ${B[S.brand].n}</h2>${d.results.length?`<table><thead><tr><th>Boost</th><th>Dates</th><th>Spent</th><th>Reach</th><th>Clicks</th><th>Installs</th><th>Per click</th><th>Per install</th></tr></thead><tbody>${d.results.map(r=>{const m=r.metrics||{};return `<tr><td>#${r.id}</td><td>${r.start} · ${r.days} d</td><td>${inr(r.spent_inr)}</td><td>${m.reach??'–'}</td><td>${m.clicks??'–'}</td><td>${m.installs??'–'}</td><td>${m.clicks?inr(Math.round(r.spent_inr/m.clicks)):'–'}</td><td>${m.installs?inr(Math.round(r.spent_inr/m.installs)):'–'}</td></tr>`}).join('')}<tr><td colspan="2"><b>This month</b></td><td><b>${inr(d.month_totals.spent_inr)}</b>${d.caps[br]?' of '+inr(d.caps[br]):''}</td><td>${d.month_totals.reach}</td><td>${d.month_totals.clicks}</td><td>${d.month_totals.installs}</td><td></td><td></td></tr></tbody></table>`:empty('No ads run yet.')}</div>`};
+document.addEventListener('input',e=>{if(!/^bo_[dn]$/.test(e.target.id))return;const t=$('bo_t'),a=+$('bo_d').value,n=+$('bo_n').value;if(t)t.textContent=a&&n?`Total: ${inr(a*n)} over ${n} days`:'Total: fill in ₹ per day and days.'});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-bo]');if(!b)return;e.stopImmediatePropagation();const v=b.dataset.bo,id=b.dataset.id;
+ try{if(v==='ask'){const pin=($('bo_pin')?.value||'').split(',').map(Number),km=+($('bo_km')?.value||0);
+  await call('POST','/boost',{brand:BRANDID[S.brand],post_id:+$('bo_p').value,platform:$('bo_pl').value,goal:$('bo_g').value,city:$('bo_c').value,lat:pin.length===2&&pin[0]?pin[0]:null,lng:pin.length===2&&pin[1]?pin[1]:null,km:km||null,lang:$('bo_l').value||'English',age_min:+$('bo_a1').value,age_max:+$('bo_a2').value,daily_inr:+$('bo_d').value,days:+$('bo_n').value,start:$('bo_s').value});BO.pre=null;toast('Sent for approval')}
+ else if(v==='cap'){await call('POST','/boost/cap',{brand:$('bo_ck').value,month_cap_inr:+$('bo_cap').value});toast('Cap saved')}
+ else if(v==='yes'){BO.pre=BO.d.suggestion;render();$('bo_c')?.focus();toast('Filled in: check and send');return}
+ else if(v==='no'){BO.d.suggestion=null;render();return}
+ else if(v==='ok'||v==='rej'){const cm=prompt(v==='ok'?'Comment for approval (optional)':'Why reject? (optional)')??'';await call('POST','/boost/'+id+'/'+(v==='ok'?'approve':'reject'),{comment:cm});toast(v==='ok'?'Approved':'Rejected')}
+ else if(v==='go'){await call('POST','/boost/'+id+'/launch')}
+ else{await call('POST','/boost/'+id+'/'+v);toast({pause:'Paused',resume:'Resumed',stop:'Stopped'}[v])}
+ await boPull()}catch(err){toast(String(err.message||err));boPull()}},true);
 route();connect();
 }
 </script>

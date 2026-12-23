@@ -59,6 +59,8 @@ def findings(eng, now=None, ollama=_ollama_ok, disk_path="/"):
         out["emergency_stop"] = ("warn", "Emergency stop is on: nothing will post.")
     if not ollama():
         out["ai.down"] = ("warn", "The local writer (RAJI model) is not answering; templates are used instead.")
+    from .boost import findings as boost_findings   # ad cap 80%/100% and platform-rejected ads
+    out.update(boost_findings(eng))
     try:
         du = shutil.disk_usage(disk_path)
         if du.free / du.total < 0.10:

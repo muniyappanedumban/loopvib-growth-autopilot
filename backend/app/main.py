@@ -1005,6 +1005,9 @@ def create_app(db_url=None):
     app.include_router(chat.router(eng, current_user, need))
     from . import places
     app.include_router(places.router(eng, audit, need))
+    from . import boost
+    app.include_router(boost.router(eng, audit, need))
+    db.metadata.create_all(eng)   # tables of the routers above
 
     class ExplainIn(BaseModel):
         brand: str; angle: str; lang: str = "English"
