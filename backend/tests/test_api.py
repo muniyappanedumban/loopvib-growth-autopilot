@@ -238,3 +238,21 @@ def test_setup_status_and_token(tmp_path):
     r = c.post("/setup", json={"email": "o@x.test", "password": "a-long-password-1"}).json()
     assert c.get("/me", headers={"Authorization": f"Bearer {r['token']}"}).status_code == 200
     assert c.get("/setup-status").json() == {"needed": False}
+
+
+def test_session_policy_hours_and_device_limit(tmp_path):
+    from fastapi.testclient import TestClient
+    from backend.app.main import create_app
+    c = TestClient(create_app(f"sqlite:///{tmp_path}/p.db"))
+    pw = "a-long-password-1"
+    t0 = c.post("/setup", json={"email": "o@x.test", "password": pw}).json()["token"]
+    h = {"Authorization": f"Bearer {t0}"}
+    assert c.get("/session-policy", headers=h).json() == {"session_hours": 6, "idle_hours": 6, "max_devices": 3}
+    assert c.post("/session-policy", headers=h, json={"session_hours": 6, "idle_hours": 6, "max_devices": 99}).status_code == 400
+    assert c.post("/session-policy", headers=h, json={"session_hours": 6, "idle_hours": 6, "max_devices": 2}).status_code == 200
+    toks = [c.post("/login", json={"email": "o@x.test", "password": pw}).json()["token"] for _ in range(2)]
+    assert c.get("/me", headers=h).status_code == 401           # oldest device signed out
+    hh = {"Authorization": f"Bearer {toks[-1]}"}
+    assert c.get("/my-devices", headers=hh).json() == {"signed_in": 2}
+    assert c.post("/logout-all", headers=hh).status_code == 200
+    assert c.get("/me", headers=hh).status_code == 401

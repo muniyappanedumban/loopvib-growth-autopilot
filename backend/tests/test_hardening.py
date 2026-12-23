@@ -44,10 +44,10 @@ def test_idle_timeout_slides(tmp_path):
     app, c = app_client(tmp_path); h = signed_in(c); eng = app.state.eng
     with eng.begin() as k:
         k.execute(update(db.sessions).values(expires_at=datetime.utcnow() + timedelta(minutes=1)))
-    assert c.get("/me", headers=h).status_code == 200          # used: the deadline moves to +2 h
+    assert c.get("/me", headers=h).status_code == 200          # used: the deadline moves to +6 h (owner default)
     with eng.connect() as k:                                    # setup also opens a session: take the furthest one
         left = max(r["expires_at"] for r in k.execute(db.sessions.select()).mappings()) - datetime.utcnow()
-    assert timedelta(hours=1, minutes=55) < left <= timedelta(hours=2)
+    assert timedelta(hours=5, minutes=55) < left <= timedelta(hours=6)
     with eng.begin() as k:
         k.execute(update(db.sessions).values(expires_at=datetime.utcnow() - timedelta(seconds=1)))
     assert c.get("/me", headers=h).status_code == 401          # idle for 2 h: out
