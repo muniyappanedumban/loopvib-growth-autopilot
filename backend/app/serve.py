@@ -2,8 +2,10 @@
 import os
 from .main import create_app
 from .agent import router
+from . import ops
 
 app = create_app()
 app.include_router(router(app.state.eng))
+app.include_router(ops.router(app.state.eng))
 if os.environ.get("AUTOPILOT_SERVE"):
     app.openapi_url = None
