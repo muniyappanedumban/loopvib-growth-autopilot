@@ -228,3 +228,13 @@ def test_reports_daily_csv(env):
     csv_ = c.get("/reports?period=daily&fmt=csv", headers=h)
     assert csv_.headers["content-type"].startswith("text/csv") and csv_.text.splitlines()[0].endswith("views")
     assert c.get("/reports?period=yearly", headers=h).status_code == 422
+
+
+def test_setup_status_and_token(tmp_path):
+    from fastapi.testclient import TestClient
+    from backend.app.main import create_app
+    c = TestClient(create_app(f"sqlite:///{tmp_path}/s.db"))
+    assert c.get("/setup-status").json() == {"needed": True}
+    r = c.post("/setup", json={"email": "o@x.test", "password": "a-long-password-1"}).json()
+    assert c.get("/me", headers={"Authorization": f"Bearer {r['token']}"}).status_code == 200
+    assert c.get("/setup-status").json() == {"needed": False}

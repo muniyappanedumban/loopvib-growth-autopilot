@@ -119,6 +119,11 @@ def create_app(db_url=None):
         email: str
         password: str
 
+    @app.get("/setup-status")
+    def setup_status():
+        with eng.begin() as c:
+            return {"needed": not c.execute(select(func.count()).select_from(db.users)).scalar()}
+
     @app.post("/setup")
     def first_owner(b: Setup):
         """Creates the first Super Admin once; refused after that."""
@@ -133,9 +138,12 @@ def create_app(db_url=None):
                 uid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
                                                      role="Super Admin", active=True)).inserted_primary_key[0]
                 audit(c, uid, "setup.owner")
+                tok = f"{int(__import__('time').time())}.{secrets.token_urlsafe(32)}"
+                c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
+                          user_id=uid, expires_at=datetime.utcnow() + timedelta(hours=IDLE_HOURS)))
         except IntegrityError:
             raise HTTPException(409, "already set up")
-        return {"ok": True}
+        return {"ok": True, "token": tok, "role": "Super Admin"}
 
     @app.post("/login")
     def login(b: Setup):
