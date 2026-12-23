@@ -34,3 +34,12 @@ def test_invented_amount_is_refused(tmp_path):
     app.state.writer = lambda b, t, *a: {"posts": {"Instagram": "Courses from ₹499 only!"}}
     assert c.post("/explainers", json={"brand": "lv", "angle": "how"}, headers=h).status_code == 422
     assert explainer.money_ok(["₹499"], "price ₹ 499") and not explainer.money_ok(["Rs 10"], "")
+
+
+def test_marketing_rules(tmp_path):
+    from server.rules import broken
+    assert broken("Hush is end-to-end encrypted") and broken("encrypted like Signal")
+    assert broken("Now in Odia!", ["English", "Tamil"]) and not broken("Now in Tamil!", ["English", "Tamil"])
+    app, eng, c, h = env(tmp_path); ops.router(eng); seed(eng, FACTS)
+    app.state.writer = lambda b, t, *a: {"posts": {"Instagram": "Learn Route is now in Bengali"}}
+    assert "not switched on" in c.post("/explainers", json={"brand": "lv", "angle": "how"}, headers=h).json()["detail"]

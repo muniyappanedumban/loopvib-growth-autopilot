@@ -18,6 +18,8 @@ from backend.app.worker import RetryableError as WorkerRetry
 from server.adapters import RetryableError, Version
 from server.adapters.telegram import Telegram
 from server.adapters.meta import Meta
+from server.adapters.loopvib import LoopVib
+from server.adapters.whatsapp import WhatsApp
 from server.adapters.youtube import YouTube
 from server.adapters.threads import Threads
 from server.adapters.linkedin import LinkedIn
@@ -43,6 +45,8 @@ ADAPTERS = {
     "mastodon": lambda secret, store: Mastodon(secret, store=store),
     "discord": lambda secret, store: Discord(secret, store=store),
     "wordpress": lambda secret, store: WordPress(secret, store=store),
+    "loopvib": lambda secret, store: LoopVib(secret, store=store),
+    "whatsapp": lambda secret, store: WhatsApp(secret, store=store),   # paid by Meta: platform stays off until the owner approves
 }
 # No adapter on purpose: X needs paid API access (stays off); ShareChat, Moj and Josh are hand-off only (a person posts).
 NO_ADAPTER = {"x": "X needs paid API access: it stays off", "sharechat": "hand-off only: a person posts it",

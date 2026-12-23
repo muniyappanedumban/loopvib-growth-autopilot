@@ -58,6 +58,10 @@ def make(eng, brand, angle, lang="English", writer=None):
               "cta": {"say": "Open Learn Route in the app to see more.", "screen": "Learn Route"},
               "source": "Sentences from our own pages (raji_memory); edit before recording."}
     texts = list(posts.values()) + [s["say"] for s in script["scenes"]]
+    from server.rules import broken, promoted
+    why = next((w for w in (broken(t, promoted(eng)) for t in texts) if w), None)
+    if why:
+        raise ValueError(f"not saved: the text {why}")
     if not money_ok(texts, facts):
         raise ValueError("the text names an amount that is not on our pages; not saved")
     with eng.begin() as c:

@@ -66,6 +66,11 @@ class Meta(Adapter):
             self._wait(cid)
         elif v.kind == "photo":
             cid = self._call("POST", f"{ig}/media", image_url=v.media[0], caption=v.text)["id"]
+        elif v.kind == "story":   # Stories: one photo or video, no caption on Instagram's side
+            vid = v.media[0].lower().split("?")[0].endswith((".mp4", ".mov"))
+            cid = self._call("POST", f"{ig}/media", media_type="STORIES", **({"video_url": v.media[0]} if vid else {"image_url": v.media[0]}))["id"]
+            if vid:
+                self._wait(cid)
         else:
             raise PermanentError(f"instagram: kind {v.kind} not supported")
         mid = self._call("POST", f"{ig}/media_publish", creation_id=cid)["id"]
