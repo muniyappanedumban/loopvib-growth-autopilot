@@ -84,6 +84,27 @@ def create_app(db_url=None):
     def setting(c, key):
         return c.execute(select(db.settings.c.value).where(db.settings.c.key == key)).scalar()
 
+    POLICY = {"session_hours": (6, 1, 720), "idle_hours": (6, 1, 720), "max_devices": (3, 1, 20)}
+
+    def policy(c):
+        out = {}
+        for k, (d, lo, hi) in POLICY.items():
+            v = setting(c, k)
+            out[k] = int(v) if isinstance(v, (int, float)) and lo <= v <= hi else d
+        return out
+
+    def open_session(c, uid):
+        """New sign-in: a session for this device; the oldest ones go past the device limit."""
+        p = policy(c)
+        tok = f"{int(__import__('time').time())}.{secrets.token_urlsafe(32)}"
+        c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
+                  user_id=uid, expires_at=datetime.utcnow() + timedelta(hours=min(p["idle_hours"], p["session_hours"]))))
+        live = c.execute(select(db.sessions.c.token_hash).where(db.sessions.c.user_id == uid, db.sessions.c.expires_at > datetime.utcnow())
+                         .order_by(db.sessions.c.expires_at.desc())).scalars().all()
+        for th in live[p["max_devices"]:]:
+            c.execute(db.sessions.delete().where(db.sessions.c.token_hash == th))
+        return tok
+
     def current_user(authorization: str = Header(default="")):
         tok = authorization.removeprefix("Bearer ").strip()
         if not tok:
@@ -98,10 +119,11 @@ def create_app(db_url=None):
             row = c.execute(select(db.users).join(db.sessions, db.sessions.c.user_id == db.users.c.id)
                             .where(db.sessions.c.token_hash == th,
                                    db.sessions.c.expires_at > now)).mappings().first()
-            if row and (issued is None or now - issued > timedelta(hours=SESSION_HOURS)):
+            p = policy(c)
+            if row and (issued is None or now - issued > timedelta(hours=p["session_hours"])):
                 c.execute(db.sessions.delete().where(db.sessions.c.token_hash == th)); row = None
             elif row:   # slide the idle deadline
-                c.execute(update(db.sessions).where(db.sessions.c.token_hash == th).values(expires_at=now + timedelta(hours=IDLE_HOURS)))
+                c.execute(update(db.sessions).where(db.sessions.c.token_hash == th).values(expires_at=now + timedelta(hours=min(p["idle_hours"], p["session_hours"]))))
         if not row or not row["active"]:
             raise HTTPException(401, "session expired")
         return dict(row)
@@ -139,9 +161,7 @@ def create_app(db_url=None):
                 uid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
                                                      role="Super Admin", active=True)).inserted_primary_key[0]
                 audit(c, uid, "setup.owner")
-                tok = f"{int(__import__('time').time())}.{secrets.token_urlsafe(32)}"
-                c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
-                          user_id=uid, expires_at=datetime.utcnow() + timedelta(hours=IDLE_HOURS)))
+                tok = open_session(c, uid)
         except IntegrityError:
             raise HTTPException(409, "already set up")
         return {"ok": True, "token": tok, "role": "Super Admin"}
@@ -165,9 +185,7 @@ def create_app(db_url=None):
                 audit(c2, None, "login.failed", b.email.lower(), ok=False)
             raise HTTPException(401, "wrong email or password")
         with eng.begin() as c:
-            tok = f"{int(__import__('time').time())}.{secrets.token_urlsafe(32)}"
-            c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
-                      user_id=u["id"], expires_at=datetime.utcnow() + timedelta(hours=IDLE_HOURS)))
+            tok = open_session(c, u["id"])
             audit(c, u["id"], "login")
         return {"token": tok, "role": u["role"]}
 
@@ -498,7 +516,7 @@ def create_app(db_url=None):
     def lib_list(brand: str = "", q: str = "", kind: str = "", status: str = "", folder: str = "", tag: str = "",
                  archived: bool = False, u=Depends(need("read"))):
         from server import library
-        return library.listing(eng, brand, q, kind, status, folder, tag, archived)
+        return [dict(x, thumb=library.sign(x["id"], "thumb", ttl=3600)) for x in library.listing(eng, brand, q, kind, status, folder, tag, archived)]
 
     @app.get("/library/usage")
     def lib_usage(u=Depends(need("read"))):
@@ -906,6 +924,44 @@ def create_app(db_url=None):
     @app.post("/users/{uid}/reactivate")
     def reactivate(uid: int, u=Depends(need("users.manage"))):
         return _set_active(uid, True, u)
+
+    @app.get("/session-policy")
+    def get_policy(u=Depends(current_user)):
+        with eng.connect() as c:
+            return policy(c)
+
+    class Policy(BaseModel):
+        session_hours: int
+        idle_hours: int
+        max_devices: int
+
+    @app.post("/session-policy")
+    def set_policy(b: Policy, u=Depends(need("settings.manage"))):
+        new = b.model_dump() if hasattr(b, "model_dump") else b.dict()
+        for k, (d, lo, hi) in POLICY.items():
+            if not lo <= new[k] <= hi:
+                raise HTTPException(400, f"{k} must be {lo}-{hi}")
+        with eng.begin() as c:
+            for k, v in new.items():
+                if c.execute(select(db.settings.c.key).where(db.settings.c.key == k)).first():
+                    c.execute(update(db.settings).where(db.settings.c.key == k).values(value=v))
+                else:
+                    c.execute(db.settings.insert().values(key=k, value=v))
+            audit(c, u["id"], "session.policy", detail=new)
+        return new
+
+    @app.get("/my-devices")
+    def my_devices(u=Depends(current_user)):
+        with eng.connect() as c:
+            return {"signed_in": c.execute(select(func.count()).select_from(db.sessions).where(
+                db.sessions.c.user_id == u["id"], db.sessions.c.expires_at > datetime.utcnow())).scalar()}
+
+    @app.post("/logout-all")
+    def logout_all(u=Depends(current_user)):
+        with eng.begin() as c:
+            c.execute(db.sessions.delete().where(db.sessions.c.user_id == u["id"]))
+            audit(c, u["id"], "logout.all")
+        return {"ok": True}
 
     @app.post("/logout")
     def logout(authorization: str = Header(default=""), u=Depends(current_user)):

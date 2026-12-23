@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoopVib Autopilot</title>
 <meta name="claude:search" content="A preview of a central marketing admin panel for three brands, with a command centre for ten assistants, video library, content studio, calendar, approvals, inbox, campaigns, zones, competitors, leads, roles, audit log and system health. Every screen shows its real build status. Dark navy admin dashboard with a grouped sidebar, like an enterprise social media management suite.">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>document.documentElement.dataset.theme=localStorage.getItem("lvap.theme")||"dark"</script>
 <style>
 /* Themes: dark (default), light, glass. All text pairs meet WCAG AA (≥4.5:1) on their panels. */
-:root{color-scheme:dark;--bg:#0a0f1e;--bgimg:none;--panel:#111a2e;--p2:#18233d;--line:#26324f;--ink:#eef2ff;--mute:#a9b4d6;--link:#8fb3ff;--blue:#4b7dff;--blueInk:#fff;--sun:#ffc53d;--ok:#3ddc97;--warn:#ffb74a;--bad:#ff6b80;--info:#8fb3ff;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);--blur:none;--navbg:var(--panel);--okbg:#123524;--okink:#d6f5e3;--r:14px}
-:root[data-theme=light]{color-scheme:light;--bg:#f3f5fb;--panel:#fff;--p2:#f1f4fa;--line:#dde2ee;--ink:#0d1530;--mute:#4f5b7c;--link:#1d4fd8;--blue:#2f5fe8;--sun:#9a6400;--ok:#0d7a4c;--warn:#9a5b00;--bad:#c4213d;--info:#1d4fd8;--shadow:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.06);--okbg:#dff5ea;--okink:#0b4d31}
-:root[data-theme=glass]{color-scheme:dark;--bg:#0b1024;--bgimg:radial-gradient(1200px 700px at 10% -10%,#4b3bdb88,transparent 60%),radial-gradient(900px 600px at 100% 10%,#00b4d877,transparent 60%),radial-gradient(900px 700px at 50% 110%,#ff4f9a55,transparent 60%);--panel:rgba(20,26,52,.55);--p2:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);--ink:#f5f7ff;--mute:#c3cbe8;--link:#a9c4ff;--blur:blur(18px) saturate(140%);--navbg:rgba(14,19,40,.6);--shadow:0 8px 32px rgba(0,0,0,.35);--okbg:rgba(18,80,52,.8);--okink:#e3fbef}
+:root{color-scheme:dark;--bg:#0b0a14;--bgimg:radial-gradient(900px 500px at 0% -10%,#5b4cf522,transparent 60%);--panel:#161427;--p2:#1d1a33;--line:#29263f;--ink:#f4f2ff;--mute:#a9a5c4;--link:#a99bff;--blue:#8a7dff;--blueInk:#fff;--prism:linear-gradient(125deg,#3d30e0,#5b4cf5 50%,#7c6cff);--sun:#ffc23d;--ok:#3fd6a4;--warn:#f0b35a;--bad:#ff6b7d;--info:#8fa8ff;--shadow:0 10px 30px -12px #00000080;--blur:none;--navbg:#13111f;--okbg:#0f3a2c;--okink:#d7fbef;--r:22px;--r2:16px;--soft:#ecebfe14}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f5fb;--bgimg:none;--panel:#fff;--p2:#efedf8;--line:#e3e0ef;--ink:#0d0b1a;--mute:#5d5a72;--link:#4a3be0;--blue:#5b4cf5;--sun:#7a4a0c;--ok:#0a6448;--warn:#7a4a0c;--bad:#e0344a;--info:#3b6ef5;--shadow:0 10px 30px -12px #271a6e38;--navbg:#fff;--okbg:#dcf5ec;--okink:#0a4a36;--soft:#ecebfe}
+:root[data-theme=glass]{color-scheme:dark;--bg:#120f2e;--bgimg:radial-gradient(800px 600px at 85% 0%,#a99bff66,transparent 60%),radial-gradient(700px 600px at 0% 100%,#2bd9a844,transparent 60%),linear-gradient(125deg,#1d1460,#3d30e0 55%,#5b4cf5);--panel:rgba(22,18,52,.52);--p2:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--ink:#fbfaff;--mute:#d2cdf0;--link:#cfc6ff;--blue:#8a7dff;--blur:blur(20px) saturate(150%);--navbg:rgba(16,12,44,.58);--shadow:0 10px 40px -12px rgba(10,5,40,.6);--okbg:rgba(15,70,52,.85);--okink:#e6fff6;--soft:rgba(255,255,255,.1)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg) var(--bgimg) fixed;color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.2;letter-spacing:-.01em}h1{font-size:26px;font-weight:700}h2{font-size:17px;font-weight:650}h3{font-size:15px;font-weight:600}
+body{margin:0;background:var(--bg) var(--bgimg) fixed;color:var(--ink);font:15px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Manrope,system-ui,sans-serif;margin:0;line-height:1.15;letter-spacing:-.035em}h1{font-size:28px;font-weight:800}h2{font-size:17px;font-weight:650}h3{font-size:15px;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}
-input,select,textarea{background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:15px;width:100%;color:var(--ink)}
+input,select,textarea{background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:15px;width:100%;color:var(--ink)}
 select option{background:var(--panel);color:var(--ink)}
 :root[data-theme=glass] select option{background:#1a2040}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.85}
-button{background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s,transform .05s}
+button{background:var(--p2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s,transform .05s}
 button:hover{border-color:var(--blue)}button:active{transform:translateY(1px)}
-button.p{background:var(--blue);border-color:var(--blue);color:var(--blueInk);font-weight:600}
+button.p{background:var(--prism);border-color:transparent;box-shadow:0 8px 20px -10px #5b4cf5aa;color:var(--blueInk);font-weight:600}
 button.stop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
 :root[data-theme=light] button.stop{color:#fff}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
@@ -31,27 +31,29 @@ a{color:var(--link)}
 .app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
 nav{background:var(--navbg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto;z-index:5}
 .logo{display:flex;gap:10px;align-items:center;padding:4px 8px 12px}
-.logo b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#8b5cf6);color:#fff;font-family:Outfit}
+.logo b{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--prism);color:#fff;font-family:"Plus Jakarta Sans"}
 .logo small{display:block;color:var(--mute);font-size:12px}
 .grp{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;font-size:11.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:12px 10px 5px;cursor:pointer;border-radius:8px}
 .grp:hover{color:var(--ink)}.grp i{font-style:normal;transition:transform .15s}.grp.shut i{transform:rotate(-90deg)}
 .grp:focus-visible{outline:2px solid var(--sun)}
 nav a{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:7px 10px;margin:1px 0;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px}
-nav a:hover{background:var(--p2)}nav a.on{background:var(--blue);color:#fff;font-weight:600}
+nav a:hover{background:var(--p2)}nav a.on{background:var(--soft);color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--blue)}
+.tile{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;flex:none;font:700 12px "Plus Jakarta Sans",sans-serif;color:#fff;background:var(--tile,#5b4cf5)}
+nav a>span:first-child{display:flex;align-items:center;gap:10px}
 .sd{width:8px;height:8px;border-radius:50%;flex:none}
 .s0{background:var(--ok)}.s1{background:var(--info)}.s2{background:var(--warn)}.s3{background:var(--mute)}.s4{background:var(--bad)}
 main{padding:18px clamp(14px,3vw,32px) 50px;max-width:1360px;width:100%}
 .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:16px;padding:12px 14px;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);position:sticky;top:10px;z-index:4}
 .top p{margin:2px 0 0;color:var(--mute);font-size:13px}
-.themes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.themes{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .themes button{border:0;border-radius:0;min-height:34px;padding:6px 11px;font-size:13px;background:transparent}
-.themes button.on{background:var(--blue);color:#fff}
+.themes button.on{background:var(--prism);color:#fff}
 #menu{display:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
-.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
-.card{background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.card{padding:20px 22px!important;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
 .card>h2:first-child,.card>.row>h2{margin-bottom:6px}
-.stat b{display:block;font:650 28px/1.1 Outfit,Inter,sans-serif;margin:6px 0 2px}
+.stat b{display:block;font:800 34px/1.05 "Plus Jakarta Sans",sans-serif;letter-spacing:-.035em;margin:6px 0 2px}
 .kpi{position:relative;overflow:hidden}.kpi svg{display:block;width:100%;height:36px;margin-top:6px}
 .kpi .spk{fill:none;stroke:var(--blue);stroke-width:2}.kpi .spa{fill:var(--blue);opacity:.12}
 .mute{color:var(--mute)}.note{font-size:12.5px;color:var(--mute)}
@@ -74,7 +76,7 @@ tbody tr:hover td{background:var(--p2)}
 .drop{border:2px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;display:block;cursor:pointer}
 .out{white-space:pre-wrap;background:var(--p2);border-radius:10px;padding:12px;font-size:14px}
 .chat{height:300px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.m{max-width:85%;padding:9px 12px;border-radius:12px;background:var(--p2);white-space:pre-wrap}.m.me{align-self:flex-end;background:var(--blue);color:#fff}
+.m{max-width:85%;padding:9px 12px;border-radius:12px;background:var(--p2);white-space:pre-wrap}.m.me{align-self:flex-end;background:var(--prism);color:#fff}
 .pl{font-weight:600;font-size:11px;padding:1px 6px;border-radius:6px;color:#fff;background:#445}
 .banner{background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;margin-bottom:12px;font-weight:600;display:none}
 #apibar{font-weight:500}#apibar button{min-height:30px;padding:3px 10px;margin-left:6px;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:inherit}
@@ -145,7 +147,7 @@ raji:[['Chat and daily plan',1],['Task list with retry and stop',1],['Memory per
 assistants:[['Turn each assistant on, off or pause',1],['Permission level per assistant',1],['Work history per assistant',2],['Model and cost per assistant',2]],
 approvals:[['Approve or reject posts',1],['Approve ad budgets',4],['Approve sensitive replies',2]],
 notifications:[['In-page alerts',1],['Phone push and email alerts',3]],
-library:[['Upload many videos and photos',1],['Length, shape and size check, platform fit',1],['Speech-to-text, scene detection',3],['Duplicate file detection',1],['Stored in your own cloud storage',2]],
+library:[['Many files at once, each with its own progress; pause, resume, cancel, retry',1],['Large files in parts; continues after a lost connection or page reload',1],['Cloud copy confirmed by size before it counts as stored',1],['Preview with sound, speed, full screen; photo at full size; thumbnails',1],['Length, size, shape, fps, sound, rotation, black parts, scene cuts, unreadable files',1],['Duplicate files found by fingerprint',1],['Search, filters, folders, tags, campaign, rights, credit',1],['Review: send for review, approve, reject with reason, history',1],['Archive and restore (never deleted), blocked while used in posts; bulk',1],['Storage used per brand',1],['Failed or rejected media cannot be approved into a post',1],['Speech-to-text, subtitles, spoken-language detection',3],['Virus scan',3]],
 editor:[['Cut to 9:16, 16:9, 1:1 with FFmpeg',3],['Burned-in subtitles',3],['Logo, intro, outro, thumbnail',3],['Music: only tracks you have rights to',3]],
 studio:[['Hook, caption, title, description, hashtags for 8 platforms',1],['Tamil, English, Kannada',1],['Location and goal',1],['Brand voice checks and repeat detection',3]],
 calendar:[['Week view per brand',1],['Month view, zone and campaign filters',3],['Best-time suggestions from real results',3]],
@@ -340,7 +342,7 @@ V.billing=()=>`<div class="grid g2"><div class="card"><h2>Ad accounts</h2>${[['M
 V.status=()=>{const c=[0,0,0,0,0];Object.values(F).flat().forEach(f=>c[f[1]]++);return `<div class="card"><h2>Build status, every screen</h2><div class="grid g4" style="margin-top:8px">${ST.map((s,i)=>`<div class="card stat"><span class="tag st${i}">${s.split(':')[0]}</span><b>${c[i]}</b><span class="note">features</span></div>`).join('')}</div><div class="scroll" style="margin-top:10px"><table><tbody>${ALL.map(([k,l])=>`<tr><td><a href="#${k}">${l}</a></td><td>${(F[k]||[]).map(f=>`${esc(f[0])} ${tag(f[1])}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>
 <h3 style="margin-top:14px">Build order after your OK</h3>${[['1','Backend: sign-in, roles, database, audit, jobs on the server'],['2','RAJI gateway and the ten assistants on the free model'],['3','Video editing (FFmpeg) and publishing engine'],['4','Official connections: Meta, YouTube, Telegram bot, WhatsApp Business'],['5','Ads, zones, competitors, leads and onboarding'],['6','Analytics and profit from real data'],['7','Inside LoopVib web app and phone app, then Dendo and Nxa Ride links']].map(([n,t])=>`<div class="feat"><span><b>${n}.</b> ${t}</span></div>`).join('')}</div>`};
 
-function renderNav(){const q=($('q').value||'').toLowerCase();$('links').innerHTML=NAV.map(([g,items])=>{const it=items.filter(i=>!q||i[1].toLowerCase().includes(q));const shut=!q&&SHUT.has(g)&&!it.some(i=>i[0]===cur);return it.length?`<button class="grp${shut?' shut':''}" data-grp="${esc(g)}" aria-expanded="${!shut}"><span>${g}</span><i>▾</i></button>`+(shut?'':it.map(([k,l,s])=>`<a href="#${k}" class="${k===cur?'on':''}"><span>${l}</span><span class="sd s${s}" title="${ST[s]}"></span></a>`).join('')):''}).join('')}
+function renderNav(){const q=($('q').value||'').toLowerCase();$('links').innerHTML=NAV.map(([g,items])=>{const it=items.filter(i=>!q||i[1].toLowerCase().includes(q));const shut=!q&&SHUT.has(g)&&!it.some(i=>i[0]===cur);return it.length?`<button class="grp${shut?' shut':''}" data-grp="${esc(g)}" aria-expanded="${!shut}"><span>${g}</span><i>▾</i></button>`+(shut?'':it.map(([k,l,s])=>`<a href="#${k}" class="${k===cur?'on':''}"><span><i class="tile" style="--tile:${TILE[(l.charCodeAt(0)+l.length)%TILE.length]}" aria-hidden="true">${esc(l[0])}</i>${l}</span><span class="sd s${s}" title="${ST[s]}"></span></a>`).join('')):''}).join('')}
 function render(){const it=ALL.find(x=>x[0]===cur)||ALL[0];$('title').textContent=it[1];$('sub').textContent=B[S.brand].n+' workspace · '+S.role;
 $('brands').innerHTML=Object.entries(B).map(([k,b])=>`<button class="${S.brand===k?'on':''}" data-b="${k}">${b.n}</button>`).join('');
 $('views').innerHTML=V[cur]();$('feats').innerHTML=(F[cur]||[]).map(f=>`<div class="feat"><span>${esc(f[0])}</span>${tag(f[1])}</div>`).join('');
@@ -419,7 +421,7 @@ if(a==='vscore'){const h=$('vh').value,c=$('vc').value,f=$('vf').value,len=+$('v
 if(a==='shm'){const m=(SHM[S.brand]||'').replace('{t}',$('sht').value||B[S.brand].pitch).replace('{c}',$('shc').value).replace('{l}',S.brand==='lv'?'loopvib.com':'link');$('sho').textContent=m;const e=encodeURIComponent(m);$('shl').innerHTML=`<a href="https://wa.me/?text=${e}">Send on WhatsApp</a> · <a href="https://t.me/share/url?url=https%3A%2F%2Floopvib.com&text=${e}">Send on Telegram</a>`}
 if(a==='cmt'){const c=$('cmi').value,l=c.toLowerCase();let k,rp;const ta=/[\u0B80-\u0BFF]|enga|evlo|vanakkam|super|semma|la |\bpa\b/.test(l);if(/http|follow me|dm for|earn money/.test(l)){k='spam';rp='(hidden, no reply)'}else if(/worst|late|refund|cheat|bad|problem/.test(l)){k='complaint';rp='→ sent to a person'}else if(/\?|enga|where|how|evlo|price|when/.test(l)){k='question';const m=(S.faq[S.brand]||[]).find(f=>f[0].split(',').some(w=>w.trim()&&l.includes(w.trim())));rp=m?m[1]:(ta?'Ungal area sollunga, details DM la anupurom 🙏':'Tell us your area and we’ll DM you the details 🙏')}else{k='praise';rp=ta?'Romba nandri! ❤️':'Thank you so much! ❤️'}$('cmo').textContent='Type: '+k+'\nReply: '+rp}
 if(a==='mkc'){const t=$('mk').value||B[S.brand].pitch,n=Math.min(10,Math.max(3,+$('mn').value||5));const sl=[`1 · COVER: ${t}`];for(let i=2;i<n;i++)sl.push(`${i} · Point ${i-1}: (fill one short fact)`);sl.push(`${n} · Save this & send to a friend → ${B[S.brand].n}`);$('mko').innerHTML=`<div class="out">${esc(sl.join('\n'))}\n\nSize: 1080×1350 (4:5), same template on every slide.</div>`;log('Made carousel outline')}
-if(a==='thd'){const c=$('thc'),x=c.getContext('2d'),[w,h]=$('ths').value.split('x').map(Number);c.width=w/2;c.height=h/2;x.fillStyle='#0d1630';x.fillRect(0,0,c.width,c.height);const f=$('thf').files[0];const txt=()=>{x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,c.height*0.62,c.width,c.height*0.38);x.fillStyle='#ffc53d';x.font=`700 ${Math.round(c.width/11)}px Outfit,sans-serif`;x.fillText(($('th').value||B[S.brand].n).slice(0,28),c.width*0.05,c.height*0.85)};if(f){const u=URL.createObjectURL(f);if(f.type.startsWith('video')){const v=document.createElement('video');v.muted=true;v.src=u;v.onloadeddata=()=>{v.currentTime=Math.min(1,v.duration/3)};v.onseeked=()=>{const s=Math.max(c.width/v.videoWidth,c.height/v.videoHeight);x.drawImage(v,(c.width-v.videoWidth*s)/2,(c.height-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);txt()}}else{const im=new Image();im.onload=()=>{const s=Math.max(c.width/im.width,c.height/im.height);x.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);txt()};im.src=u}}else txt();log('Drew thumbnail '+w+'×'+h)}
+if(a==='thd'){const c=$('thc'),x=c.getContext('2d'),[w,h]=$('ths').value.split('x').map(Number);c.width=w/2;c.height=h/2;x.fillStyle='#0d1630';x.fillRect(0,0,c.width,c.height);const f=$('thf').files[0];const txt=()=>{x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,c.height*0.62,c.width,c.height*0.38);x.fillStyle='#ffc53d';x.font=`700 ${Math.round(c.width/11)}px "Plus Jakarta Sans",sans-serif`;x.fillText(($('th').value||B[S.brand].n).slice(0,28),c.width*0.05,c.height*0.85)};if(f){const u=URL.createObjectURL(f);if(f.type.startsWith('video')){const v=document.createElement('video');v.muted=true;v.src=u;v.onloadeddata=()=>{v.currentTime=Math.min(1,v.duration/3)};v.onseeked=()=>{const s=Math.max(c.width/v.videoWidth,c.height/v.videoHeight);x.drawImage(v,(c.width-v.videoWidth*s)/2,(c.height-v.videoHeight*s)/2,v.videoWidth*s,v.videoHeight*s);txt()}}else{const im=new Image();im.onload=()=>{const s=Math.max(c.width/im.width,c.height/im.height);x.drawImage(im,(c.width-im.width*s)/2,(c.height-im.height*s)/2,im.width*s,im.height*s);txt()};im.src=u}}else txt();log('Drew thumbnail '+w+'×'+h)}
 if(a==='addu'){const n=$('un').value.trim();if(!n)return;S.users.push({n,r:$('ur').value,s:'active'});log('Added staff '+n+' as '+$('ur').value);render()}
 if(a==='saves'){S.settings={tz:'Asia/Kolkata',lang:$('dl').value,maint:$('maint').checked,monthly:+$('ml').value||0};log('Saved settings');toast('Saved');render()}
 });
@@ -562,6 +564,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tr]
 addEventListener('hashchange',()=>{TR.d=null;TR.rep=null});
 document.addEventListener('change',async e=>{const t=e.target.dataset.trdec;if(!t||!API.on)return;e.stopImmediatePropagation();try{await call('POST','/trend-items/'+t,{decision:e.target.value});toast('Saved')}catch(x){toast('Not done: '+x.message)}},true);
 /* Look: themes, collapsible groups, mobile drawer, KPI trend lines (real job data only) */
+const TILE=['#5b4cf5','#7c6cff','#2bd9a8','#ff6a4d','#3b6ef5','#c2410c','#0a8a64','#8a5cf6'];
 const SHUT=new Set(JSON.parse(localStorage.getItem('lvap.shut')||'[]'));
 function applyTheme(t){if(!['dark','light','glass'].includes(t))t='dark';document.documentElement.dataset.theme=t;localStorage.setItem('lvap.theme',t);document.querySelectorAll('[data-th]').forEach(b=>{b.classList.toggle('on',b.dataset.th===t);b.setAttribute('aria-pressed',b.dataset.th===t)})}
 applyTheme(localStorage.getItem('lvap.theme'));
@@ -576,6 +579,79 @@ function days7(list,pick){const out=Array(7).fill(0),t=new Date();t.setHours(0,0
 const _vOv=V.overview;V.overview=()=>{const base=_vOv();if(!API.on||!API.jobs)return base;const J=API.jobs;
  const k=[['Posted, last 7 days',days7(J.filter(j=>j.status==='posted'),j=>j.run_at)],['Failed, last 7 days',days7(J.filter(j=>j.status==='failed'),j=>j.run_at)],['Comments in, last 7 days',days7(API.cm||[],c=>c.at)],['Jobs run, last 7 days',days7(J.filter(j=>j.status!=='scheduled'&&j.status!=='cancelled'),j=>j.run_at)]];
  return `<div class="grid g4" style="margin-bottom:14px">${k.map(([l,v])=>`<div class="card stat kpi"><span class="mute">${l}</span><b>${v.reduce((a,b)=>a+b,0)}</b>${spark(v)}<span class="note">From the server, by day</span></div>`).join('')}</div>`+base};
+/* Video Library -> /uploads, /library (resumable uploads, preview, organise, review) */
+const LB={items:null,usage:{},f:{q:'',kind:'',status:'',folder:'',archived:false},sel:new Set(),open:null,det:null,Q:[],busy:0};
+const BRANDID={dendo:'dendo',nxa:'nxa',lv:'lv'};
+const fmtB=n=>n>=1<<30?(n/(1<<30)).toFixed(2)+' GB':n>=1<<20?(n/(1<<20)).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':(n||0)+' B';
+const fmtT=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
+const LST={processing:'st1',ready:'st1',needs_review:'st2',approved:'st0',rejected:'st4',failed:'st4'};
+async function lbPull(){const f=LB.f,qs=new URLSearchParams({brand:BRANDID[S.brand],q:f.q,kind:f.kind,status:f.status,folder:f.folder,archived:f.archived});
+ try{[LB.items,LB.usage]=await Promise.all([call('GET','/library?'+qs),call('GET','/library/usage')]);if(LB.open)LB.det=await call('GET','/library/'+LB.open)}catch(e){LB.items=LB.items||[];toast('Library: '+e.message)}}
+const upKey=f=>'lvap.up.'+[S.brand,f.name,f.size,f.lastModified].join('|');
+function lbAdd(files){for(const f of files)LB.Q.push({f,st:'queued',got:0,size:f.size,err:'',tries:0});lbPump();render()}
+function lbPump(){while(LB.busy<2){const j=LB.Q.find(x=>x.st==='queued');if(!j)break;LB.busy++;lbRun(j).finally(()=>{LB.busy--;lbPump();render()})}}
+async function lbRun(j){j.st='uploading';j.err='';const k=upKey(j.f);
+ try{let id=localStorage.getItem(k);if(id){try{const s=await call('GET','/uploads/'+id);j.got=s.received}catch(e){id=null}}
+  if(!id){const r=await call('POST','/uploads',{brand:BRANDID[S.brand],filename:j.f.name,size:j.f.size});id=r.id;j.got=0;localStorage.setItem(k,id)}
+  j.id=id;const CH=4<<20;
+  while(j.got<j.size){if(j.st!=='uploading')return;
+   const r=await fetch(API.base+`/uploads/${id}?offset=${j.got}`,{method:'PUT',headers:{Authorization:'Bearer '+API.tok,'Content-Type':'application/octet-stream'},body:j.f.slice(j.got,j.got+CH)}).catch(()=>null);
+   if(r&&r.ok){j.got=(await r.json()).received;j.tries=0;lbBar(j);continue}
+   if(r&&r.status===409){j.got=(await r.json()).detail.received;continue}
+   if(r&&r.status<500&&r.status!==408&&r.status!==429)throw new Error((await r.json().catch(()=>({}))).detail||r.status);
+   if(++j.tries>5)throw new Error('connection lost: press Retry');await new Promise(z=>setTimeout(z,1000*2**j.tries))}
+  j.st='finishing';render();const a=await call('POST',`/uploads/${id}/finish`);localStorage.removeItem(k);
+  j.st='done';j.res=a.duplicate?'already in the library':a.status==='failed'?'saved, but the file could not be read':a.stored==='cloud-verified'?'stored, cloud copy confirmed':'stored on the server only';
+  await lbPull()}catch(e){if(j.st==='uploading'||j.st==='finishing'){j.st='error';j.err=e.message}}}
+function lbBar(j){const el=document.querySelector(`[data-qbar="${LB.Q.indexOf(j)}"]`);if(el)el.style.width=(100*j.got/j.size).toFixed(1)+'%'}
+function lbPending(){return Object.keys(localStorage).filter(k=>k.startsWith('lvap.up.'+S.brand+'|')).map(k=>k.split('|').slice(1,3))}
+function lbQueue(){if(!LB.Q.length&&!lbPending().length)return '';const tot=LB.Q.reduce((a,j)=>a+j.size,0),got=LB.Q.reduce((a,j)=>a+Math.min(j.got,j.size),0);
+ const pend=lbPending().filter(([n,sz])=>!LB.Q.some(j=>j.f.name===n&&String(j.size)===sz));
+ return `<div class="card" style="margin-top:16px"><div class="row sp"><h2>Uploads</h2><span class="mute">${fmtB(got)} of ${fmtB(tot)}</span></div><div class="bar" style="margin:8px 0 12px"><i style="width:${tot?100*got/tot:0}%"></i></div>
+ ${LB.Q.map((j,i)=>`<div class="feat" style="align-items:center"><span style="flex:1"><b>${esc(j.f.name)}</b> <span class="mute">${fmtB(j.size)}</span><div class="bar" style="margin-top:6px"><i data-qbar="${i}" style="width:${(100*j.got/j.size).toFixed(1)}%"></i></div><span class="note">${j.st==='done'?esc(j.res):j.st==='error'?'Stopped: '+esc(j.err):j.st}</span></span>
+ <span class="row">${j.st==='uploading'?`<button data-lq="pause" data-i="${i}">Pause</button>`:''}${j.st==='paused'||j.st==='error'?`<button class="p" data-lq="resume" data-i="${i}">${j.st==='error'?'Retry':'Resume'}</button>`:''}${!['done','cancelled'].includes(j.st)?`<button data-lq="cancel" data-i="${i}">Cancel</button>`:''}</span></div>`).join('')}
+ ${pend.length?`<p class="note">Stopped before the page closed: ${pend.map(([n])=>esc(n)).join(', ')}. Choose the same file again and it continues where it stopped.</p>`:''}</div>`}
+function lbCard(a){return `<div class="vid" style="position:relative${LB.sel.has(a.id)?';outline:2px solid var(--blue)':''}"><input type="checkbox" data-lsel="${a.id}" ${LB.sel.has(a.id)?'checked':''} aria-label="Select ${esc(a.title)}" style="position:absolute;top:8px;left:8px;width:20px;height:20px;z-index:2">
+ <button data-lopen="${a.id}" style="all:unset;cursor:pointer;display:block;width:100%"><img loading="lazy" src="${API.base+a.thumb}" alt="" onerror="this.style.visibility='hidden'">
+ <div><div class="row sp"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">${esc(a.title)}</b><span class="tag ${LST[a.status]||'st3'}">${esc(a.status.replace('_',' '))}</span></div>
+ <span class="note">${a.kind}${a.duration?' · '+fmtT(a.duration):''}${a.w?' · '+a.w+'×'+a.h:''} · ${fmtB(a.bytes)}</span>${(a.checks.warnings||[]).length?`<div class="note" style="color:var(--warn)">⚠ ${esc(a.checks.warnings.join(', '))}</div>`:''}</div></button></div>`}
+function lbDetail(){const a=LB.det;if(!a)return '';const ch=a.checks||{};const m=[['File',a.name],['Type',a.kind+(ch.codec?' · '+ch.codec:'')],['Length',fmtT(a.duration)],['Size',a.w?a.w+' × '+a.h+(a.w&&a.h?' ('+(a.w>a.h?'landscape':a.w<a.h?'portrait':'square')+')':''):''],['Frames per second',ch.fps],['Sound',a.kind==='video'?(ch.audio?'yes':'no sound track'):''],['Turned',ch.rotation?ch.rotation+'°':''],['Black parts',ch.black_parts],['Scene cuts',(ch.scene_cuts||[]).length?ch.scene_cuts.length+' (first at '+ch.scene_cuts.slice(0,5).join(', ')+' s)':''],['File size',fmtB(a.bytes)],['Storage',a.stored==='cloud-verified'?'cloud copy confirmed':a.stored==='cloud-sent'?'sent to cloud, not confirmed':'this server only'],['Fingerprint',a.sha256.slice(0,16)+'…']].filter(r=>r[1]!==''&&r[1]!=null&&r[1]!==undefined);
+ const f=(k,l,ph='')=>`<label class="note">${l}<input data-lf="${k}" value="${esc(k==='tags'?a.tags.join(', '):a[k]||'')}" placeholder="${ph}"></label>`;
+ return `<div class="card" style="margin-top:16px"><div class="row sp"><h2>${esc(a.title)}</h2><span class="row"><span class="tag ${LST[a.status]||'st3'}">${esc(a.status.replace('_',' '))}</span><button data-lopen="0">Close</button></span></div>
+ <div class="grid g2" style="margin-top:12px"><div>${a.kind==='video'?`<video controls playsinline preload="metadata" poster="${API.base+a.thumb}" src="${API.base+a.file}" style="width:100%;max-height:520px;border-radius:16px;background:#000" id="lbv"></video><div class="row" style="margin-top:8px"><span class="note">Speed</span>${[0.5,1,1.5,2].map(r=>`<button data-lrate="${r}">${r}×</button>`).join('')}</div>`:`<img src="${API.base+a.file}" alt="${esc(a.title)}" style="width:100%;border-radius:16px">`}
+ <p class="note">Speech-to-text, subtitles and spoken-language detection: not built yet. They need a free engine (whisper.cpp) installed on the server first.</p></div>
+ <div><table><tbody>${m.map(r=>`<tr><th style="width:42%">${r[0]}</th><td>${esc(String(r[1]))}</td></tr>`).join('')}</tbody></table>
+ <div class="grid g2" style="gap:8px;margin-top:12px">${f('title','Title')}${f('tags','Tags','comma separated')}${f('folder','Folder')}${f('campaign','Campaign')}${f('language','Spoken language','e.g. Tamil + English')}${f('rights','Usage rights','own, licensed, creator OK…')}${f('attribution','Credit / source')}</div>
+ <div class="row" style="margin-top:10px"><button class="p" data-lsave="${a.id}">Save details</button><button data-lst="needs_review">Send for review</button><button data-lst="approved">Approve</button><button data-lst="rejected">Reject</button><button data-larch="${a.archived?0:1}">${a.archived?'Restore':'Archive'}</button></div>
+ ${a.used_in.length?`<p class="note">Used in: ${a.used_in.map(x=>'post '+x.post_id+' ('+esc(x.platform)+')').join(', ')}. Archive is blocked until it is removed from them.</p>`:''}
+ ${a.versions.length?`<h3 style="margin-top:12px">Platform versions</h3>${a.versions.map(v=>`<div class="feat"><span>${esc(v.preset||'')}</span><span class="note">${v.w}×${v.h} · ${fmtB(v.bytes)}</span></div>`).join('')}`:''}
+ <h3 style="margin-top:12px">Review history</h3>${a.reviews.length?a.reviews.slice().reverse().map(r=>`<div class="feat"><span><b>${esc(r.status.replace('_',' '))}</b> ${esc(r.comment||'')}</span><span class="note">user ${esc(r.by)} · ${esc(r.at)}</span></div>`).join(''):'<div class="note">No reviews yet.</div>'}</div></div></div>`}
+const _vLib=V.library;V.library=()=>{if(!API.on)return _vLib();if(!LB.items){lbPull().then(render);return '<div class="card">Loading the library…</div>'}
+ const u=LB.usage[BRANDID[S.brand]]||{files:0,bytes:0,archived:0,versions:0},it=LB.items,f=LB.f;
+ const cnt=s=>it.filter(a=>a.status===s).length;
+ return `<div class="grid g4">${[['Files',u.files-u.versions],['Storage used',fmtB(u.bytes)],['Waiting for review',cnt('needs_review')],['Need attention',it.filter(a=>a.status==='failed'||(a.checks.warnings||[]).length).length]].map(([l,v])=>`<div class="card stat"><span class="mute">${l}</span><b>${v}</b></div>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><label class="drop" id="ldrop"><input type="file" id="lfiles" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,.m4v,image/jpeg,image/png,image/webp" multiple hidden><b>Drop videos or photos here, or tap to choose</b><br><span class="mute">MP4, MOV, M4V, WebM, MKV, JPG, PNG, WebP · up to 500 MB each · large files upload in parts and can pause, resume and survive a lost connection</span></label></div>
+ ${lbQueue()}
+ <div class="card" style="margin-top:16px"><div class="row"><input id="lq" placeholder="Search title, file name, tags, campaign" value="${esc(f.q)}" style="flex:2;min-width:200px">
+ <select id="lkind" style="flex:1"><option value="">All types</option><option value="video" ${f.kind==='video'?'selected':''}>Videos</option><option value="image" ${f.kind==='image'?'selected':''}>Photos</option></select>
+ <select id="lstat" style="flex:1"><option value="">Any status</option>${['ready','needs_review','approved','rejected','failed'].map(s=>`<option value="${s}" ${f.status===s?'selected':''}>${s.replace('_',' ')}</option>`).join('')}</select>
+ <input id="lfold" placeholder="Folder" value="${esc(f.folder)}" style="flex:1"><label class="row note" style="flex:none"><input type="checkbox" id="larc" ${f.archived?'checked':''} style="width:18px;height:18px"> Archived</label><button data-lgo="1">Search</button></div>
+ ${LB.sel.size?`<div class="row" style="margin-top:10px"><span class="mute">${LB.sel.size} selected</span><button data-lbulk="${f.archived?0:1}">${f.archived?'Restore selected':'Archive selected'}</button><button data-lbulk="clear">Clear</button></div>`:''}
+ <div class="lib" style="margin-top:14px">${it.length?it.map(lbCard).join(''):`<div class="empty" style="grid-column:1/-1">${f.q||f.kind||f.status||f.folder?'Nothing matches these filters.':'No files yet. Upload the first one above.'}</div>`}</div></div>${lbDetail()}`};
+document.addEventListener('click',async e=>{if(!API.on||cur!=='library')return;const t=e.target.closest('[data-lq],[data-lopen],[data-lsave],[data-lst],[data-larch],[data-lbulk],[data-lgo],[data-lrate]');if(!t)return;e.stopImmediatePropagation();const d=t.dataset;
+ try{if(d.lq){const j=LB.Q[+d.i];if(d.lq==='pause')j.st='paused';else if(d.lq==='resume'){j.st='queued';j.tries=0;lbPump()}else{j.st='cancelled';if(j.id)localStorage.removeItem(upKey(j.f))}}
+  else if(d.lopen!==undefined){LB.open=+d.lopen||null;LB.det=LB.open?await call('GET','/library/'+LB.open):null;render();if(LB.open)document.querySelector('#lbv,#views .card:last-child')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  else if(d.lsave){const b={};document.querySelectorAll('[data-lf]').forEach(i=>b[i.dataset.lf]=i.dataset.lf==='tags'?i.value.split(','):i.value);await call('POST',`/library/${d.lsave}/edit`,b);toast('Saved');await lbPull()}
+  else if(d.lst){const c=d.lst==='rejected'?prompt('Why is it rejected?'):'';if(d.lst==='rejected'&&c===null)return;await call('POST',`/library/${LB.open}/status`,{status:d.lst,comment:c||''});toast('Status: '+d.lst.replace('_',' '));await lbPull()}
+  else if(d.larch){const r=await call('POST','/library/archive',{ids:[LB.open],on:d.larch==='1'});if(Object.keys(r.refused).length)throw new Error(Object.values(r.refused)[0]);toast(d.larch==='1'?'Archived (not deleted)':'Restored');LB.open=null;LB.det=null;await lbPull()}
+  else if(d.lbulk){if(d.lbulk!=='clear'){const r=await call('POST','/library/archive',{ids:[...LB.sel],on:d.lbulk==='1'});toast(r.done.length+' done'+(Object.keys(r.refused).length?', '+Object.keys(r.refused).length+' in use and kept':''))}LB.sel.clear();await lbPull()}
+  else if(d.lgo){LB.f={q:$('lq').value.trim(),kind:$('lkind').value,status:$('lstat').value,folder:$('lfold').value.trim(),archived:$('larc').checked};LB.sel.clear();await lbPull()}
+  else if(d.lrate){const v=$('lbv');if(v)v.playbackRate=+d.lrate;return}
+  render()}catch(x){toast('Not done: '+x.message)}},true);
+document.addEventListener('change',e=>{if(!API.on||cur!=='library')return;if(e.target.id==='lfiles'){e.stopImmediatePropagation();lbAdd([...e.target.files]);e.target.value=''}else if(e.target.dataset.lsel){e.stopImmediatePropagation();const id=+e.target.dataset.lsel;e.target.checked?LB.sel.add(id):LB.sel.delete(id);render()}},true);
+document.addEventListener('keydown',e=>{if(API.on&&cur==='library'&&e.target.id==='lq'&&e.key==='Enter'){document.querySelector('[data-lgo]')?.click()}});
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!API.on||cur!=='library'||!e.target.closest('#ldrop'))return;e.preventDefault();e.stopImmediatePropagation();if(ev==='drop')lbAdd([...e.dataTransfer.files])},true));
+addEventListener('beforeunload',e=>{if(LB.Q.some(j=>j.st==='uploading'||j.st==='finishing')){e.preventDefault();e.returnValue=''}});
 route();connect();
 }
 </script>
