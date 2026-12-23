@@ -96,6 +96,16 @@ def city_topic(page, n, day, extra=None):
     return t
 
 
+def local_topic(brand_cfg, n, day, city, extra=None):
+    """Our own brand page, grown like a city page: local first, the brand in every 2nd post."""
+    from . import trends
+    occ = trends.occasion(day, extra)
+    t = f"{occ} in {city}" if occ and n % 5 == 0 else CITY_THEMES[n % len(CITY_THEMES)].format(city=city)
+    if n % 2 == 1:
+        t += f" ({brand_cfg['name']} appears naturally, as a real moment, not an ad)"
+    return t
+
+
 def series_topic(brand_cfg, n, city):
     """Face series: one recurring person, a 7-20 s story with a twist, episode by episode."""
     return (f"Reel script, episode {n + 1}: our recurring character in {city} and {SERIES[n % len(SERIES)]}; "
@@ -143,6 +153,8 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
         for attempt in range(4):   # a new angle until no caption repeats one from the last 30 days
             if camp["brand_id"] in CITY_PAGES:
                 topic = city_topic(camp["brand_id"], n + attempt, day, cal)
+            elif camp["goal"] == "Local page":
+                topic = local_topic(brand_cfg, n + attempt, day, city, cal)
             elif camp["goal"] == "YouTube series":
                 topic = youtube_topic(brand_cfg, n + attempt, city)
             elif camp["goal"] == "Face series":

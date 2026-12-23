@@ -15,14 +15,13 @@ from sqlalchemy import select, update, func
 from . import db
 
 RULE_AUTO = "rule_publish_best_time"
-PLAN = [  # brand, goal, cities, posts/day, platforms
-    ("kovai", "More followers", ["Coimbatore"], 2, ["instagram", "facebook", "youtube", "threads", "telegram"]),
-    ("dpi", "More followers", ["Dharmapuri"], 2, ["instagram", "facebook", "youtube", "threads", "telegram"]),
+PLAN = [  # brand, goal, cities, posts/day, platforms: our own pages (@dendo.app, @nxaride, Dendo YouTube, LoopVib)
+    ("dendo", "Local page", ["Coimbatore", "Dharmapuri"], 2, ["instagram", "facebook", "youtube", "threads", "telegram"]),
     ("dendo", "Face series", ["Coimbatore", "Dharmapuri"], 1, ["instagram", "facebook", "youtube"]),
+    ("dendo", "YouTube series", ["Coimbatore", "Dharmapuri"], 1, ["youtube"]),
+    ("nxa", "Local page", ["Coimbatore"], 1, ["instagram", "facebook", "threads"]),
     ("nxa", "Face series", ["Coimbatore"], 1, ["instagram", "facebook", "youtube"]),
     ("lv", "Face series", ["India"], 1, ["instagram", "facebook", "youtube"]),
-    ("kovai", "YouTube series", ["Coimbatore"], 1, ["youtube"]),
-    ("dpi", "YouTube series", ["Dharmapuri"], 1, ["youtube"]),
 ]
 
 
@@ -61,7 +60,7 @@ def status(eng):
     since = datetime.utcnow() - timedelta(days=7)
     with eng.connect() as c:
         st = {r.key: r.value for r in c.execute(select(db.settings).where(db.settings.c.key.in_(["reach_on", RULE_AUTO, "emergency_stop"])))}
-        camps = [dict(r) for r in c.execute(select(db.campaigns_auto).where(db.campaigns_auto.c.goal.in_(["More followers", "Face series", "YouTube series"]),
+        camps = [dict(r) for r in c.execute(select(db.campaigns_auto).where(db.campaigns_auto.c.goal.in_(["Local page", "More followers", "Face series", "YouTube series"]),
                                                                               db.campaigns_auto.c.status == "running")).mappings()]
         acc = {}
         for r in c.execute(select(db.connected_accounts.c.brand_id, db.connected_accounts.c.platform_id, db.connected_accounts.c.status)):
@@ -119,7 +118,7 @@ def router(eng):
     def stop(u=Depends(owner)):
         with eng.begin() as c:
             _set(c, "reach_on", False); _set(c, RULE_AUTO, False)
-            c.execute(update(db.campaigns_auto).where(db.campaigns_auto.c.goal.in_(["More followers", "Face series", "YouTube series"]),
+            c.execute(update(db.campaigns_auto).where(db.campaigns_auto.c.goal.in_(["Local page", "More followers", "Face series", "YouTube series"]),
                                                       db.campaigns_auto.c.status == "running").values(status="paused"))
             c.execute(db.audit_log.insert().values(user_id=u["id"], action="reach.stop", target="", detail={}, ok=True))
         return status(eng)

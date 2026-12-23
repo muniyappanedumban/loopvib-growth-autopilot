@@ -20,11 +20,11 @@ def test_start_once_stop_resume(tmp_path):
     c, h, e = setup(tmp_path)
     assert c.get("/reach").status_code == 401
     r = c.post("/reach/start", headers=h, json={"auto": True}).json()
-    assert len(r["created"]) == 7 and r["on"] and r["auto"] and r["needs_you"]
+    assert len(r["created"]) == 6 and r["on"] and r["auto"] and r["needs_you"]
     assert c.post("/reach/start", headers=h, json={"auto": True}).json()["created"] == []      # never twice
     assert c.post("/reach/stop", headers=h).json()["on"] is False
     r = c.post("/reach/start", headers=h, json={"auto": False}).json()
-    assert r["created"] == [] and len(r["campaigns"]) == 7 and {x["mode"] for x in r["campaigns"]} == {"each"}
+    assert r["created"] == [] and len(r["campaigns"]) == 6 and {x["mode"] for x in r["campaigns"]} == {"each"}
 
 
 def test_city_page_mentions_only_live_brands():
@@ -44,7 +44,7 @@ def test_planner_writes_city_and_series_drafts(tmp_path):
                           for k in ("Instagram", "Facebook", "YouTube Shorts", "Threads", "Telegram")}}
     planner.plan(e, writer=writer)
     brands = {b for b, _ in seen}
-    assert {"kovai", "dpi", "dendo", "nxa", "lv"} <= brands
+    assert {"dendo", "nxa", "lv"} <= brands
     assert any("episode" in t for b, t in seen if b == "dendo")
 
 

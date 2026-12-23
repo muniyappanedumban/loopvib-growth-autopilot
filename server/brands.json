@@ -36,7 +36,11 @@
       "max_daily_ad_spend_inr": 0,
       "coming_soon": [
         "Bengaluru (after New Year)"
-      ]
+      ],
+      "pages": {
+        "instagram": "@dendo.app",
+        "youtube": "https://youtube.com/@dendo-y4w"
+      }
     },
     "nxaride": {
       "name": "Nxa Ride",
@@ -66,7 +70,10 @@
       "max_daily_ad_spend_inr": 0,
       "coming_soon": [
         "Chennai (after New Year)"
-      ]
+      ],
+      "pages": {
+        "instagram": "@nxaride"
+      }
     },
     "loopvib": {
       "name": "LoopVib",
