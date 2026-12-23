@@ -1,0 +1,280 @@
+"""Autopilot backend: sign-in, roles, posts, approvals, publishing jobs, audit log."""
+import hashlib, hmac, os, secrets
+from datetime import datetime, timedelta
+from fastapi import FastAPI, Depends, HTTPException, Header
+from pydantic import BaseModel
+from sqlalchemy import select, update, func
+from . import db
+from .seed import seed
+
+ROLES = ["Super Admin", "Admin", "Manager", "Marketing", "Support", "Finance", "Analyst"]
+PERMS = {
+    "post.write": {"Super Admin", "Admin", "Manager", "Marketing"},
+    "post.approve": {"Super Admin", "Admin", "Manager"},
+    "money.approve": {"Super Admin"},
+    "users.manage": {"Super Admin", "Admin"},
+    "settings.manage": {"Super Admin", "Admin"},
+    "emergency.stop": {"Super Admin", "Admin", "Manager"},
+    "audit.read": {"Super Admin", "Admin", "Finance", "Analyst"},
+    "read": set(ROLES),
+}
+SESSION_HOURS = 12
+
+
+def hash_pw(pw: str) -> str:
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1)
+    return salt.hex() + "$" + h.hex()
+
+
+def check_pw(pw: str, stored: str) -> bool:
+    salt, h = stored.split("$")
+    got = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1)
+    return hmac.compare_digest(got.hex(), h)
+
+
+def create_app(db_url=None):
+    eng = db.make_engine(db_url)
+    seed(eng)
+    app = FastAPI(title="LoopVib Autopilot")
+    app.state.eng = eng
+
+    def audit(c, uid, action, target="", detail=None, ok=True):
+        c.execute(db.audit_log.insert().values(user_id=uid, action=action, target=str(target),
+                                               detail=detail or {}, ok=ok))
+
+    def setting(c, key):
+        return c.execute(select(db.settings.c.value).where(db.settings.c.key == key)).scalar()
+
+    def current_user(authorization: str = Header(default="")):
+        tok = authorization.removeprefix("Bearer ").strip()
+        if not tok:
+            raise HTTPException(401, "sign in")
+        th = hashlib.sha256(tok.encode()).hexdigest()
+        with eng.connect() as c:
+            row = c.execute(select(db.users).join(db.sessions, db.sessions.c.user_id == db.users.c.id)
+                            .where(db.sessions.c.token_hash == th,
+                                   db.sessions.c.expires_at > datetime.utcnow())).mappings().first()
+        if not row or not row["active"]:
+            raise HTTPException(401, "session expired")
+        return dict(row)
+
+    def need(perm):
+        def dep(u=Depends(current_user)):
+            if u["role"] not in PERMS[perm]:
+                with eng.begin() as c:
+                    audit(c, u["id"], "refused:" + perm, ok=False)
+                raise HTTPException(403, f"{u['role']} cannot do this")
+            return u
+        return dep
+
+    # ---------- sign-in ----------
+    class Setup(BaseModel):
+        email: str
+        password: str
+
+    @app.post("/setup")
+    def first_owner(b: Setup):
+        """Creates the first Super Admin once; refused after that."""
+        if len(b.password) < 12:
+            raise HTTPException(400, "password must be 12+ characters")
+        with eng.begin() as c:
+            if c.execute(select(func.count()).select_from(db.users)).scalar():
+                raise HTTPException(409, "already set up")
+            uid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
+                                                     role="Super Admin", active=True)).inserted_primary_key[0]
+            audit(c, uid, "setup.owner")
+        return {"ok": True}
+
+    @app.post("/login")
+    def login(b: Setup):
+        with eng.begin() as c:
+            u = c.execute(select(db.users).where(db.users.c.email == b.email.lower())).mappings().first()
+            if not u or not u["active"] or not check_pw(b.password, u["pw_hash"]):
+                audit(c, None, "login.failed", b.email.lower(), ok=False)
+                raise HTTPException(401, "wrong email or password")
+            tok = secrets.token_urlsafe(32)
+            c.execute(db.sessions.insert().values(token_hash=hashlib.sha256(tok.encode()).hexdigest(),
+                      user_id=u["id"], expires_at=datetime.utcnow() + timedelta(hours=SESSION_HOURS)))
+            audit(c, u["id"], "login")
+        return {"token": tok, "role": u["role"]}
+
+    # ---------- users ----------
+    class NewUser(BaseModel):
+        email: str
+        password: str
+        role: str
+
+    @app.post("/users")
+    def add_user(b: NewUser, u=Depends(need("users.manage"))):
+        if b.role not in ROLES or b.role == "Super Admin":
+            raise HTTPException(400, "role not allowed")
+        if len(b.password) < 12:
+            raise HTTPException(400, "password must be 12+ characters")
+        with eng.begin() as c:
+            if c.execute(select(db.users.c.id).where(db.users.c.email == b.email.lower())).first():
+                raise HTTPException(409, "email exists")
+            nid = c.execute(db.users.insert().values(email=b.email.lower(), pw_hash=hash_pw(b.password),
+                                                     role=b.role, active=True)).inserted_primary_key[0]
+            audit(c, u["id"], "user.add", nid, {"role": b.role})
+        return {"id": nid}
+
+    # ---------- settings / emergency ----------
+    @app.get("/settings")
+    def get_settings(u=Depends(need("read"))):
+        with eng.connect() as c:
+            return {r.key: r.value for r in c.execute(select(db.settings))}
+
+    class Stop(BaseModel):
+        on: bool
+
+    @app.post("/emergency-stop")
+    def emergency(b: Stop, u=Depends(need("emergency.stop"))):
+        with eng.begin() as c:
+            c.execute(update(db.settings).where(db.settings.c.key == "emergency_stop").values(value=b.on))
+            if b.on:
+                c.execute(update(db.publishing_jobs).where(db.publishing_jobs.c.status == "scheduled")
+                          .values(status="paused"))
+            audit(c, u["id"], "emergency.stop" if b.on else "emergency.release")
+        return {"emergency_stop": b.on}
+
+    class ZeroCost(BaseModel):
+        on: bool
+
+    @app.post("/zero-cost-mode")
+    def zero_cost(b: ZeroCost, u=Depends(need("money.approve"))):
+        with eng.begin() as c:
+            c.execute(update(db.settings).where(db.settings.c.key == "zero_cost_mode").values(value=b.on))
+            audit(c, u["id"], "zero_cost_mode", detail={"on": b.on})
+        return {"zero_cost_mode": b.on}
+
+    # ---------- platforms / accounts ----------
+    @app.get("/platforms")
+    def list_platforms(u=Depends(need("read"))):
+        with eng.connect() as c:
+            return [dict(r) for r in c.execute(select(db.platforms)).mappings()]
+
+    class Account(BaseModel):
+        brand_id: str
+        platform_id: str
+        handle: str
+
+    @app.post("/accounts")
+    def add_account(b: Account, u=Depends(need("settings.manage"))):
+        with eng.begin() as c:
+            p = c.execute(select(db.platforms).where(db.platforms.c.id == b.platform_id)).mappings().first()
+            if not p:
+                raise HTTPException(404, "unknown platform")
+            if not p["india_ok"]:
+                raise HTTPException(400, "not offered in India")
+            ref = f"marketing-autopilot/{b.brand_id}"
+            aid = c.execute(db.connected_accounts.insert().values(brand_id=b.brand_id, platform_id=b.platform_id,
+                            handle=b.handle, secret_ref=ref, status="not_connected")).inserted_primary_key[0]
+            audit(c, u["id"], "account.add", aid, {"platform": b.platform_id})
+        return {"id": aid, "status": "not_connected", "secret_ref": ref}
+
+    # ---------- posts ----------
+    class Version(BaseModel):
+        platform_id: str
+        caption: str
+
+    class NewPost(BaseModel):
+        brand_id: str
+        title: str
+        versions: list[Version]
+
+    @app.post("/posts")
+    def new_post(b: NewPost, u=Depends(need("post.write"))):
+        with eng.begin() as c:
+            pid = c.execute(db.posts.insert().values(brand_id=b.brand_id, title=b.title, status="awaiting_approval",
+                                                     created_by=u["id"])).inserted_primary_key[0]
+            for v in b.versions:
+                c.execute(db.post_versions.insert().values(post_id=pid, platform_id=v.platform_id, caption=v.caption))
+            c.execute(db.approvals.insert().values(kind="post", ref_id=pid, status="pending"))
+            audit(c, u["id"], "post.create", pid)
+        return {"id": pid, "status": "awaiting_approval"}
+
+    @app.post("/posts/{pid}/approve")
+    def approve(pid: int, u=Depends(need("post.approve"))):
+        with eng.begin() as c:
+            n = c.execute(update(db.posts).where(db.posts.c.id == pid, db.posts.c.status == "awaiting_approval")
+                          .values(status="approved", approved_by=u["id"])).rowcount
+            if not n:
+                raise HTTPException(409, "not waiting for approval")
+            c.execute(update(db.approvals).where(db.approvals.c.kind == "post", db.approvals.c.ref_id == pid)
+                      .values(status="approved", decided_by=u["id"], decided_at=datetime.utcnow()))
+            audit(c, u["id"], "post.approve", pid)
+        return {"id": pid, "status": "approved"}
+
+    class Schedule(BaseModel):
+        run_at: datetime
+
+    @app.post("/posts/{pid}/schedule")
+    def schedule(pid: int, b: Schedule, u=Depends(need("post.approve"))):
+        """One job per version and matching account; safe to call twice (idempotency key)."""
+        made = 0
+        with eng.begin() as c:
+            if setting(c, "emergency_stop"):
+                raise HTTPException(423, "emergency stop is on")
+            post = c.execute(select(db.posts).where(db.posts.c.id == pid)).mappings().first()
+            if not post or post["status"] != "approved":
+                raise HTTPException(409, "post must be approved first")
+            for v in c.execute(select(db.post_versions).where(db.post_versions.c.post_id == pid)).mappings():
+                accts = c.execute(select(db.connected_accounts).where(
+                    db.connected_accounts.c.brand_id == post["brand_id"],
+                    db.connected_accounts.c.platform_id == v["platform_id"])).mappings().all()
+                for a in accts:
+                    key = f"{v['id']}:{a['id']}"
+                    if c.execute(select(db.publishing_jobs.c.id).where(db.publishing_jobs.c.idem_key == key)).first():
+                        continue
+                    c.execute(db.publishing_jobs.insert().values(version_id=v["id"], account_id=a["id"],
+                              run_at=b.run_at, status="scheduled", idem_key=key))
+                    made += 1
+            c.execute(update(db.posts).where(db.posts.c.id == pid).values(status="scheduled"))
+            audit(c, u["id"], "post.schedule", pid, {"jobs": made})
+        return {"jobs_created": made}
+
+    # ---------- money approvals ----------
+    class Budget(BaseModel):
+        campaign_id: int
+        amount_inr: int
+
+    @app.post("/ad-budget/request")
+    def ask_budget(b: Budget, u=Depends(need("post.write"))):
+        with eng.begin() as c:
+            aid = c.execute(db.approvals.insert().values(kind="ad_budget", ref_id=b.campaign_id,
+                            amount_inr=b.amount_inr, status="pending")).inserted_primary_key[0]
+            audit(c, u["id"], "budget.request", aid, {"inr": b.amount_inr})
+        return {"approval_id": aid}
+
+    @app.post("/ad-budget/{aid}/approve")
+    def ok_budget(aid: int, u=Depends(need("money.approve"))):
+        with eng.begin() as c:
+            if setting(c, "zero_cost_mode"):
+                audit(c, u["id"], "budget.blocked_zero_cost", aid, ok=False)
+                raise HTTPException(423, "zero-cost mode is on: turn it off first to approve ad money")
+            n = c.execute(update(db.approvals).where(db.approvals.c.id == aid, db.approvals.c.kind == "ad_budget",
+                          db.approvals.c.status == "pending").values(status="approved", decided_by=u["id"],
+                          decided_at=datetime.utcnow())).rowcount
+            if not n:
+                raise HTTPException(409, "not pending")
+            audit(c, u["id"], "budget.approve", aid)
+        return {"approval_id": aid, "status": "approved"}
+
+    # ---------- audit ----------
+    @app.get("/audit")
+    def read_audit(limit: int = 200, u=Depends(need("audit.read"))):
+        with eng.connect() as c:
+            rows = c.execute(select(db.audit_log).order_by(db.audit_log.c.id.desc()).limit(min(limit, 1000))).mappings()
+            return [dict(r) | {"at": str(r["at"])} for r in rows]
+
+    @app.get("/health")
+    def health():
+        with eng.connect() as c:
+            c.execute(select(1))
+        return {"ok": True}
+
+    return app
+
+
+app = create_app() if os.environ.get("AUTOPILOT_SERVE") else None
