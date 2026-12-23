@@ -468,6 +468,34 @@ document.addEventListener('change',e=>{if(API.on&&e.target.dataset&&e.target.dat
 const _queue=V.queue;V.queue=()=>_queue()+(API.on?`<div class="card scroll" style="margin-top:12px"><h2>Publishing jobs on the server</h2>${(API.jobs||[]).length?`<table><thead><tr><th>Job</th><th>Run at</th><th>Status</th><th>Tries</th><th>Result</th><th></th></tr></thead><tbody>${API.jobs.map(j=>`<tr><td>${j.id}</td><td>${esc(j.run_at)}</td><td>${esc(j.status)}</td><td>${j.attempts}</td><td>${j.external_url?`<a href="${esc(j.external_url)}" target="_blank" rel="noopener">open</a>`:esc(j.last_error||'')}</td><td>${['scheduled','paused'].includes(j.status)?`<button data-jca="${j.id}">Cancel</button>`:''}</td></tr>`).join('')}</tbody></table>`:empty('No jobs yet. Approve and schedule a post.')}</div>`:'');
 const _users=V.users;V.users=()=>{let h=_users();if(API.on)h=h.replace('placeholder="Name"','placeholder="Email"');return h};
 
+/* RAJI command centre + Ten assistants -> /agent (server) */
+const AG={tasks:[],open:null,detail:null,agents:null,timer:null};
+async function agPull(){if(!API.on)return;try{AG.tasks=await call('GET','/agent/tasks');AG.agents=await call('GET','/agent/agents');if(AG.open)AG.detail=await call('GET','/agent/tasks/'+AG.open)}catch(e){toast('RAJI: '+e.message)}}
+function agTick(){clearInterval(AG.timer);AG.timer=setInterval(async()=>{if(!API.on||!['raji','assistants'].includes(cur))return;await agPull();render()},10000)}
+const agTag=s=>`<span class="tag ${s==='done'?'st0':s==='failed'||s==='cancelled'?'st2':s==='running'?'st1':'st3'}">${esc(s)}</span>`;
+function agOut(st){const o=st.output||{};if(st.error)return `<div class="note">Error: ${esc(st.error)}</div>`;
+ if(o.issues)return `<div class="mute">${esc(o.final_url||o.url)} · ${esc(o.status)} · ${esc(o.seconds)} s · ${esc(o.kb)} KB</div><table><thead><tr><th>Severity</th><th>Issue</th></tr></thead><tbody>${o.issues.map(i=>`<tr><td>${esc(i.severity)}</td><td>${esc(i.text)}</td></tr>`).join('')||'<tr><td colspan="2">No issues found</td></tr>'}</tbody></table>`;
+ if(o.facts)return `<div class="mute">${esc(o.name)} (${esc(o.source)})</div><ul>${o.facts.map(f=>`<li>${esc(f)}</li>`).join('')}${(o.analysis||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`;
+ if(o.post_id)return `<div class="mute">Post ${esc(o.post_id)}: ${esc(o.versions)} versions, ${esc(o.status)}</div>`;
+ if(o.campaign_auto_id)return `<div class="mute">Campaign ${esc(o.campaign_auto_id)}: ${esc(o.days)} days, ${esc(o.approval)}</div>`;
+ if(o.posts!==undefined)return `<div class="mute">Posts ${esc(JSON.stringify(o.posts))} · Jobs ${esc(JSON.stringify(o.jobs))}<br>${esc(o.note||'')}</div>`;
+ return Object.keys(o).length?`<pre class="mute" style="white-space:pre-wrap">${esc(JSON.stringify(o,null,1))}</pre>`:''}
+function agTaskCard(){const t=AG.detail;if(!t)return '';const b=(a,l)=>`<button data-ag="${a}" data-tid="${t.id}">${l}</button>`;
+ return `<div class="card" style="margin-top:12px"><div class="row sp"><h2>Task ${t.id}: ${esc(t.kind)}</h2>${agTag(t.status)}</div><div class="mute">${esc(t.instruction)}</div><div class="row" style="margin:8px 0">${['queued','running'].includes(t.status)?b('pause','Pause'):''}${t.status==='paused'?b('resume','Resume'):''}${['queued','running','paused'].includes(t.status)?b('cancel','Cancel'):''}</div>
+ ${(t.steps||[]).map(st=>`<div class="feat" style="display:block"><div class="row sp"><b>${esc(st.tool||st.name||'step')}</b>${agTag(st.status)}</div>${agOut(st)}</div>`).join('')}</div>`}
+const _vRaji=V.raji;V.raji=()=>{if(!API.on)return _vRaji();
+ return `<div class="grid g2"><div class="card"><div class="row sp"><h2>Talk to RAJI</h2><span class="tag">Your personal agent, 24/7</span></div><div class="chat" style="margin-top:10px">${(S.chat.length?S.chat:[{me:0,t:'Tell me what to do, for example: "audit dendoadd.in", "check competitor swiggy.com", "plan 7 days for Dendo".'}]).map(m=>`<div class="m ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><input id="agask" placeholder="Tell RAJI…" style="flex:1"><button class="p" data-ag="ask">Send</button></div></div>
+ <div class="card"><h2>Tasks</h2><div class="mute">Refreshes every 10 seconds</div>${AG.tasks.length?`<table><thead><tr><th>#</th><th>Kind</th><th>Status</th><th></th></tr></thead><tbody>${AG.tasks.map(t=>`<tr><td>${t.id}</td><td>${esc(t.kind)}</td><td>${agTag(t.status)}</td><td><button data-ag="open" data-tid="${t.id}">Open</button></td></tr>`).join('')}</tbody></table>`:'<div class="note">No tasks yet.</div>'}</div></div>${agTaskCard()}`};
+const _vAst=V.assistants;V.assistants=()=>{if(!API.on||!AG.agents)return _vAst();
+ return `<div class="grid g3">${AG.agents.map(a=>`<div class="ast"><h3><span>${esc(a.group)} · ${esc(a.id)}</span><span class="tag ${a.enabled?'st0':'st3'}">${a.enabled?'on':'off'}</span></h3><div class="mute" style="font-size:13px;margin:4px 0">${esc(a.role)}</div><button data-ag="toggle" data-aid="${esc(a.id)}" data-on="${a.enabled?0:1}">${a.enabled?'Turn off':'Turn on'}</button></div>`).join('')}</div>`};
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-ag]');if(!el||!API.on)return;e.stopImmediatePropagation();const d=el.dataset;
+ try{if(d.ag==='ask'){const q=(document.getElementById('agask')?.value||'').trim();if(!q)return;S.chat.push({me:1,t:q});const r=await call('POST','/agent/tasks',{instruction:q,mode:'approval'});const p=r.plan||{};S.chat.push({me:0,t:`Task ${r.id}: ${p.kind}, ${r.steps} steps${p.brand?', brand '+p.brand:''}${p.days?', '+p.days+' days':''}${(p.urls||[]).length?', '+p.urls.join(' '):''}.`});AG.open=r.id}
+  else if(d.ag==='open')AG.open=+d.tid;
+  else if(['pause','resume','cancel'].includes(d.ag)){await call('POST',`/agent/tasks/${d.tid}/${d.ag}`);toast('Task '+d.ag+'d')}
+  else if(d.ag==='toggle'){await call('POST','/agent/agents/'+encodeURIComponent(d.aid),{on:d.on==='1'});toast('Saved')}
+  await agPull();render()}catch(x){toast('Not done: '+x.message)}},true);
+const _agConnect=connect;connect=async()=>{await _agConnect();if(API.on){await agPull();render()}agTick()};
 route();connect();
 }
 </script>
