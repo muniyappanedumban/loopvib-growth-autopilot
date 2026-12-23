@@ -943,6 +943,25 @@ const _render7=render;render=function(){_render7();const p=PURPOSE[cur];if(p)$('
 #apilogin{z-index:300!important;background:rgba(0,0,0,.55)!important}#apilogin>*{max-width:min(420px,92vw);margin:auto}
 @media (max-width:1024px){#views .grid.g2,#views .grid.g3{grid-template-columns:1fr}}
 @media (max-width:390px){#views .card{padding:var(--s2)}.tabs7 button{flex:1 1 45%}}`;document.head.appendChild(s)})();
+/* Grow (automatic) -> /reach (vl1 server). Free, connected accounts only, never spends. */
+B.kovai={n:'Coimbatore page',pitch:'Coimbatore city page: places, food and news of Kovai.',cities:['Coimbatore'],tags:['#Kovai','#Coimbatore']};
+B.dpi={n:'Dharmapuri page',pitch:'Dharmapuri city page: places, food and news.',cities:['Dharmapuri'],tags:['#Dharmapuri']};
+Object.assign(BRANDID,{kovai:'kovai',dpi:'dpi'});
+NAV[0][1].splice(1,0,['reach','Grow (automatic)',1]);ALL.splice(1,0,['reach','Grow (automatic)',1]);
+PURPOSE.reach='Grow your pages by itself, free. You only connect the accounts.';
+const RC={d:null};const RNAME={dendo:'Dendo',nxa:'Nxa Ride',lv:'LoopVib',kovai:'Coimbatore city page',dpi:'Dharmapuri city page'};
+async function rcPull(){try{RC.d=await call('GET','/reach');if(cur==='reach')render()}catch(e){RC.err=String(e.message||e);if(cur==='reach')render()}}
+V.reach=()=>{if(!API.on)return needSign('Grow (automatic)');if(!RC.d){if(!RC.err)rcPull();return RC.err?empty(esc(RC.err)):empty('Loading…')}const d=RC.d,sa=S.role==='Super Admin',on=d.on&&!d.stopped;
+ return `${d.needs_you.length?`<div class="card"><h2>Needs you</h2>${d.needs_you.map(x=>`<div class="feat"><span>☐ ${esc(x)}</span><a class="tag" href="#connect">Connect</a></div>`).join('')}</div>`:''}
+<div class="card"><div class="row sp"><span><h2>Grow automatically</h2><span class="mute">${d.stopped?'Emergency stop is on: everything is stopped.':on?'Running.':'Off.'}</span></span>${sa?`<button class="p" data-rc="${on?'stop':'start'}">${on?'Stop':'Start'}</button>`:''}</div>
+<label class="sw" style="margin-top:8px"><span>Auto-post without asking me</span><input type="checkbox" id="rc_auto" ${d.on?(d.auto?'checked':''):'checked'} ${sa?'':'disabled'}></label>
+<p class="note">Free. Posts only on connected accounts. Never spends money. Emergency stop stops everything.</p></div>
+<div class="grid g3">${d.campaigns.map(c=>{const l=d.last7[c.brand]||{drafts:0,waiting:0,out:0};return `<div class="card"><h3>${esc(c.goal==='Face series'?RNAME[c.brand]+' face series':RNAME[c.brand]||c.brand)}</h3><table><tbody><tr><td>Posts a day</td><td>${c.per_day}</td></tr><tr><td>Drafts made (7 days)</td><td>${l.drafts}</td></tr><tr><td>Waiting</td><td>${l.waiting}</td></tr><tr><td>Out</td><td>${l.out}</td></tr></tbody></table></div>`}).join('')||`<div class="card">${empty('No campaign running yet. Press Start.')}</div>`}</div>
+<div class="card"><h2>How well posts can reach</h2><p>Average reach score: <b>${d.avg_reach_score??'–'}</b> of 100</p>${Object.keys(d.winners).length?Object.entries(d.winners).map(([b,n])=>`<div class="feat"><span>${esc(RNAME[b]||b)}</span><span>${n} best posts learned</span></div>`).join(''):empty('No best posts learned yet.')}</div>`};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-rc]');if(!b)return;e.stopImmediatePropagation();
+ try{if(b.dataset.rc==='start')await call('POST','/reach/start',{auto:$('rc_auto').checked});else await call('POST','/reach/stop');toast(b.dataset.rc==='start'?'Started':'Stopped');rcPull()}catch(err){toast(String(err.message||err))}},true);
+document.addEventListener('change',async e=>{if(e.target.id!=='rc_auto'||!RC.d||!RC.d.on)return;e.stopImmediatePropagation();try{await call('POST','/reach/start',{auto:e.target.checked});toast('Saved');rcPull()}catch(err){toast(String(err.message||err))}},true);
+TOUR.splice(1,0,['Grow (automatic)','Press Start once. RAJI makes posts every day for your pages for free. You only connect the accounts it lists.','reach','#views .card']);
 route();connect();
 }
 </script>
