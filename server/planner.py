@@ -98,6 +98,8 @@ def _plan_one(eng, camp, day, now, writer, auto_ok):
                 topic = f"{topic} ({SEGMENTS[segs[n % len(segs)]]})"
             got = writer(camp["brand_id"], topic, city, lang, camp["goal"], "")["posts"]
             caps = {p: got.get(PLATFORM_NAME.get(p, p)) for p in camp["platforms"] if got.get(PLATFORM_NAME.get(p, p))}
+            from server import reach   # every draft is checked and fixed for reach before it reaches the owner
+            caps = {p: reach.improve(v, p)[0] for p, v in caps.items()}
             if caps and not any(v.strip() in seen for v in caps.values()):
                 break
             caps = None

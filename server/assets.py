@@ -185,6 +185,7 @@ def ollama_write(brand, topic, city, lang, goal, offer, url=None, timeout=60):
     prompt = (f"You write social media posts for {b['name']}: {b['pitch']}\n{facts_line}Topic: {topic}\nCity: {city}\nLanguage: {lang}\nGoal: {goal}\nOffer: {offer or 'none'}\n"
               f"Write like a real person from {city} talking to friends in 2027: short lines, everyday words, {lang} the way people actually type it "
               "(Roman script is fine), one or two emoji, at most five hashtags. No corporate words.\n"
+              f"{__import__('server.reach', fromlist=['x']).PROMPT_RULES.format(city=city)}\n"
               f"Rules: no invented numbers, no promises like 'guaranteed' or '100%', no 'free forever', honest and short. Use some of these tags: {' '.join(b['hashtags'])}.\n"
               f"Return ONLY a JSON object whose keys are exactly {json.dumps(PLATFORMS)} and whose values are the finished post text "
               "(hook first line, then the message, then a call to action, then tags).")

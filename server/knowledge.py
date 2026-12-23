@@ -119,7 +119,7 @@ def facts(eng, brand, topic="", limit=1800):
     except Exception:
         return ""
     words = {w for w in re.findall(r"[a-z]{4,}", (topic or "").lower())}
-    rows.sort(key=lambda r: (-sum(w in r.value.lower() for w in words), not (r.key.startswith("page:/products") or r.key.startswith("code:")), r.key))
+    rows.sort(key=lambda r: (not r.key.startswith("winner:"), -sum(w in r.value.lower() for w in words), not (r.key.startswith("page:/products") or r.key.startswith("code:")), r.key))
     out, size = [], 0
     for r in rows:
         if size >= limit:
