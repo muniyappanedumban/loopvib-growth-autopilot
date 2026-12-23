@@ -198,5 +198,9 @@
  "what-makes-it-different": {
   "text": "Dendo puts food, grocery, pharmacy and parcel delivery in one customer app. Riders get a safety SOS, a transparent rate card, and pay that is credited per delivery.",
   "source": "dendo-backend-php/docs/backend/09-domain-modules.md"
+ },
+ "where_live": {
+  "text": "Dendo is live in Dharmapuri and Coimbatore now. Bengaluru comes after New Year. Do not say any other city is live.",
+  "source": "owner, 23 Dec 2026"
  }
 }
