@@ -1,7 +1,7 @@
 """Autopilot backend: sign-in, roles, posts, approvals, publishing jobs, audit log."""
 import hashlib, hmac, os, secrets
 from datetime import datetime, timedelta
-from fastapi import FastAPI, Depends, HTTPException, Header
+from fastapi import FastAPI, Depends, HTTPException, Header, Request
 from pydantic import BaseModel
 from sqlalchemy import select, update, func
 from . import db
@@ -66,6 +66,10 @@ def create_app(db_url=None):
         from server.dispatch import ADAPTERS
         return ADAPTERS
     app.state.secrets = _secrets
+    def _writer(*a):
+        from server.assets import write
+        return write(*a)
+    app.state.writer = _writer
     app.state.adapters = type("LazyAdapters", (), {"get": staticmethod(lambda k: _adapters().get(k))})()
 
     def audit(c, uid, action, target="", detail=None, ok=True):
@@ -374,6 +378,76 @@ def create_app(db_url=None):
             if status:
                 q = q.where(db.publishing_jobs.c.status == status)
             return [{k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()} for r in c.execute(q).mappings()]
+
+    # ---------- media upload, platform versions, writing ----------
+    app.state.s3 = None   # tests put a fake here; otherwise made from MEDIA_BUCKET on first use
+
+    def _s3():
+        if app.state.s3 is None:
+            from server.assets import s3_client
+            app.state.s3 = s3_client() or False
+        return app.state.s3 or None
+
+    @app.post("/assets")
+    async def upload_asset(request: Request, brand: str, filename: str, u=Depends(need("post.write"))):
+        """Body = the file itself (Content-Type: application/octet-stream), streamed to disk: up to 500 MB."""
+        from server import assets
+        import tempfile as _tf
+        with eng.connect() as c:
+            if not c.execute(select(db.brands.c.id).where(db.brands.c.id == brand)).first():
+                raise HTTPException(404, "unknown brand")
+        if int(request.headers.get("content-length") or 0) > assets.MAX_BYTES:
+            raise HTTPException(413, "files up to 500 MB")
+        spool = _tf.SpooledTemporaryFile(max_size=8 * 1024 * 1024)
+        size = 0
+        async for ch in request.stream():
+            size += len(ch)
+            if size > assets.MAX_BYTES:
+                raise HTTPException(413, "files up to 500 MB")
+            spool.write(ch)
+        spool.seek(0)
+        try:
+            row, created = assets.save_upload(eng, brand, filename, iter(lambda: spool.read(1 << 20), b""), s3=_s3())
+        except assets.TooBig as e:
+            raise HTTPException(413, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.upload" if created else "asset.duplicate", row["id"], {"bytes": size})
+        return {"id": row["id"], "kind": row["kind"], "storage_key": row["storage_key"], "sha256": row["sha256"], "meta": row["meta"], "duplicate": not created}
+
+    class VersionsIn(BaseModel):
+        platforms: list[str]
+        post_id: int | None = None
+
+    @app.post("/assets/{aid}/versions")
+    def asset_versions(aid: int, b: VersionsIn, u=Depends(need("post.write"))):
+        from server import assets
+        try:
+            out = assets.make_versions(eng, aid, b.platforms, b.post_id, s3=_s3())
+        except LookupError:
+            raise HTTPException(404, "no such asset")
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.versions", aid, {"platforms": b.platforms, "post": b.post_id})
+        return {"asset_id": aid, "versions": out}
+
+    class WriteIn(BaseModel):
+        brand: str
+        topic: str = ""
+        city: str = ""
+        lang: str = ""
+        goal: str = ""
+        offer: str = ""
+
+    @app.post("/write")
+    def write_posts(b: WriteIn, u=Depends(need("post.write"))):
+        from server import assets
+        try:
+            return app.state.writer(b.brand, b.topic[:300], b.city[:60], b.lang[:40], b.goal[:80], b.offer[:200])
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     # ---------- comment inbox ----------
     def _comment(r):
