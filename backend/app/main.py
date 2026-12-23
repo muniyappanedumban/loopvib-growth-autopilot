@@ -366,6 +366,22 @@ def create_app(db_url=None):
                 q = q.where(db.publishing_jobs.c.status == status)
             return [{k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()} for r in c.execute(q).mappings()]
 
+    @app.get("/jobs/{jid}/insights")
+    def job_insights(jid: int, u=Depends(need("read"))):
+        """Real numbers only: one point per metric per sync; a metric the platform did not give is absent, never 0."""
+        with eng.connect() as c:
+            j = c.execute(select(db.publishing_jobs).where(db.publishing_jobs.c.id == jid)).mappings().first()
+            if not j:
+                raise HTTPException(404, "no such job")
+            rows = c.execute(select(db.analytics_snapshots).where(db.analytics_snapshots.c.job_id == jid)
+                             .order_by(db.analytics_snapshots.c.at, db.analytics_snapshots.c.id)).mappings().all()
+        series, latest = {}, {}
+        for r in rows:
+            series.setdefault(r["metric"], []).append({"at": str(r["at"]), "value": r["value"]})
+            latest[r["metric"]] = r["value"]
+        return {"job_id": jid, "status": j["status"], "url": j["external_url"], "source": rows[-1]["source"] if rows else None,
+                "latest": latest, "series": series}
+
     @app.post("/jobs/{jid}/cancel")
     def cancel_job(jid: int, u=Depends(need("post.approve"))):
         with eng.begin() as c:

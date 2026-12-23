@@ -101,6 +101,15 @@ audit_log = Table("audit_log", metadata,
     Column("ok", Boolean, nullable=False, default=True))
 
 
+analytics_snapshots = Table("analytics_snapshots", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("job_id", Integer, ForeignKey("publishing_jobs.id"), nullable=False, index=True),
+    Column("at", DateTime, server_default=func.now(), nullable=False),
+    Column("metric", String(40), nullable=False),
+    Column("value", Integer, nullable=False),          # only real values from the platform; a missing metric is not stored
+    Column("source", String(40), nullable=False))
+
+
 def make_engine(url=None):
     url = url or os.environ.get("AUTOPILOT_DB_URL", "sqlite:///autopilot.db")
     eng = create_engine(url, future=True)
