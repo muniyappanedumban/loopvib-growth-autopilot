@@ -119,6 +119,17 @@ def create_app(db_url=None):
             audit(c, u["id"], "user.add", nid, {"role": b.role})
         return {"id": nid}
 
+    @app.get("/users")
+    def list_users(u=Depends(need("users.manage"))):
+        with eng.connect() as c:
+            return [{"id": r["id"], "email": r["email"], "role": r["role"], "active": r["active"]}
+                    for r in c.execute(select(db.users).order_by(db.users.c.id)).mappings()]
+
+    @app.get("/me")
+    def me(u=Depends(current_user)):
+        return {"id": u["id"], "email": u["email"], "role": u["role"],
+                "can": sorted(k for k, roles in PERMS.items() if u["role"] in roles)}
+
     # ---------- settings / emergency ----------
     @app.get("/settings")
     def get_settings(u=Depends(need("read"))):
@@ -233,6 +244,28 @@ def create_app(db_url=None):
             c.execute(update(db.posts).where(db.posts.c.id == pid).values(status="scheduled"))
             audit(c, u["id"], "post.schedule", pid, {"jobs": made})
         return {"jobs_created": made}
+
+    @app.get("/posts")
+    def list_posts(status: str = "", limit: int = 100, u=Depends(need("read"))):
+        with eng.connect() as c:
+            q = select(db.posts).order_by(db.posts.c.id.desc()).limit(min(limit, 500))
+            if status:
+                q = q.where(db.posts.c.status == status)
+            out = []
+            for r in c.execute(q).mappings():
+                vs = c.execute(select(db.post_versions.c.platform_id, db.post_versions.c.caption)
+                               .where(db.post_versions.c.post_id == r["id"])).mappings()
+                out.append({"id": r["id"], "brand_id": r["brand_id"], "title": r["title"], "status": r["status"],
+                            "created_at": str(r["created_at"]), "versions": [dict(v) for v in vs]})
+            return out
+
+    @app.get("/approvals")
+    def list_approvals(status: str = "pending", u=Depends(need("read"))):
+        with eng.connect() as c:
+            q = select(db.approvals).order_by(db.approvals.c.id.desc())
+            if status:
+                q = q.where(db.approvals.c.status == status)
+            return [{k: (str(v) if isinstance(v, datetime) else v) for k, v in dict(r).items()} for r in c.execute(q).mappings()]
 
     # ---------- money approvals ----------
     class Budget(BaseModel):

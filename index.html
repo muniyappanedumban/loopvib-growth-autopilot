@@ -188,7 +188,7 @@ return `<div class="grid g4">${[['Waiting for approval',c('waiting')],['Schedule
 <div class="grid g2" style="margin-top:12px"><div class="card"><h2>Reach by platform</h2><div style="margin-top:10px">${bars()}</div></div>
 <div class="card"><h2>Needs you</h2><div style="margin-top:8px">${mine.filter(p=>p.s==='waiting').slice(0,5).map(qrow).join('')||empty('Nothing waiting.')}</div></div></div>`};
 function bars(){const agg={};S.stats.filter(x=>x.b===S.brand).forEach(x=>agg[x.p]=(agg[x.p]||0)+x.r);const e=Object.entries(agg);if(!e.length)return empty('No numbers yet. Connect accounts, or add numbers in Analytics.');const mx=Math.max(...e.map(x=>x[1]));return e.sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<div style="margin-bottom:9px"><div class="row sp"><span>${esc(p)}</span><span class="mute">${v.toLocaleString('en-IN')}</span></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`).join('')}
-const qrow=p=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><span class="pl">${esc(p.p)}</span> ${esc(p.x)}<br><span class="note">${B[p.b].n} · ${p.d} ${p.t} · ${p.s}</span></span><span class="row">${p.s==='waiting'?`<button data-ap="${p.id}">Approve</button><button data-rj="${p.id}">Reject</button>`:''}${p.s==='approved'?`<button data-ca="${p.id}">Cancel</button>`:''}<button data-du="${p.id}">Duplicate</button></span></div>`;
+const qrow=p=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><span class="pl">${esc(p.p)}</span> ${esc(p.x)}<br><span class="note">${B[p.b].n} · ${p.d} ${p.t} · ${p.s}</span></span><span class="row">${p.s==='waiting'?`<button data-ap="${p.id}">Approve</button><button data-rj="${p.id}">Reject</button>`:''}${p.s==='approved'&&p.api?`<button data-sch="${p.id}">Schedule</button>`:''}${p.s==='approved'&&!p.api?`<button data-ca="${p.id}">Cancel</button>`:''}<button data-du="${p.id}">Duplicate</button></span></div>`;
 V.raji=()=>`<div class="grid g2"><div class="card"><div class="row sp"><h2>Talk to RAJI</h2><span class="tag">Your personal agent, 24/7</span></div><div class="chat" id="chat" style="margin-top:10px">${(S.chat.length?S.chat:[{me:0,t:'I’m RAJI. I plan, write and schedule for '+B[S.brand].n+'. Ask for a weekly plan, hashtags, best times or a reply.'}]).map(m=>`<div class="m ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}</div>
 <div class="row" style="margin-top:8px"><input id="ask" placeholder="Ask RAJI…" style="flex:1"><button class="p" data-act="ask">Ask</button></div><div class="row" style="margin-top:8px">${['Plan this week','Best time to post','Hashtags for my city','Reply to a complaint','What is missing?'].map(c=>`<button data-chip="${c}">${c}</button>`).join('')}</div></div>
 <div class="card"><h2>Today’s tasks</h2>${tasks()}</div></div>`;
@@ -387,7 +387,50 @@ if(a==='addu'){const n=$('un').value.trim();if(!n)return;S.users.push({n,r:$('ur
 if(a==='saves'){S.settings={tz:'Asia/Kolkata',lang:$('dl').value,maint:$('maint').checked,monthly:+$('ml').value||0};log('Saved settings');toast('Saved');render()}
 });
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.es){S.es=S.es||[];S.es[d.es]=e.target.checked;log((e.target.checked?'STOP: ':'Released: ')+['publishing','ads','payments','auto budget','account'][d.es]);save();return}if(e.target.id==='zc'){S.zero=e.target.checked;log('ZERO_COST_MODE '+(S.zero?'ON':'OFF'));render();return}if(d.lvl){S.ast[d.lvl].lvl=+e.target.value;log(AS[d.lvl][0]+' permission level '+(+e.target.value+1));save()}if(d.rule){S.rules[d.rule][2]=e.target.checked;log('Rule '+(e.target.checked?'on':'off')+': '+S.rules[d.rule][0]);save()}if(d.lang){S.langs=S.langs||['Tamil','Hindi','Kannada'];S.langs=e.target.checked?[...S.langs,d.lang]:S.langs.filter(x=>x!==d.lang);log('Language '+d.lang+(e.target.checked?' on':' off'));save()}if(d.lst){S.leads[d.lst].st=e.target.value;log('Lead '+S.leads[d.lst].n+' → '+e.target.value);save()}});
-route();
+/* ---------- Backend connection (phase 1). Token in sessionStorage only. No API reachable -> local preview, with a banner. ---------- */
+const API={base:(localStorage.getItem('lvap.api')??'').replace(/\/$/,''),tok:sessionStorage.getItem('lvap.tok')||'',on:false,me:null};
+const PMAP={Instagram:'instagram',Facebook:'facebook','YouTube Shorts':'youtube',YouTube:'youtube',Telegram:'telegram',WhatsApp:'whatsapp',LinkedIn:'linkedin','Google Business':'gbp',LoopVib:'loopvib',Threads:'threads',Pinterest:'pinterest'};
+const PNAME=Object.fromEntries(Object.entries(PMAP).map(([k,v])=>[v,k]));
+const SMAP={awaiting_approval:'waiting',approved:'approved',scheduled:'scheduled',published:'posted',failed:'failed',draft:'draft'};
+async function call(method,path,body){const r=await fetch(API.base+path,{method,headers:Object.assign({'Content-Type':'application/json'},API.tok?{Authorization:'Bearer '+API.tok}:{}),body:body?JSON.stringify(body):undefined});
+ const js=await r.json().catch(()=>({}));if(r.status===401&&API.tok){API.tok='';sessionStorage.removeItem('lvap.tok');showLogin()}if(!r.ok)throw new Error(js.detail||('HTTP '+r.status));return js}
+function banner(){let b=$('apibar');if(!b){b=document.createElement('div');b.id='apibar';b.className='banner';b.style.cssText='display:block;margin-bottom:10px';document.querySelector('main').prepend(b)}
+ b.innerHTML=API.on?`Connected to the Autopilot server as <b>${esc(API.me?.email)}</b> (${esc(API.me?.role)}). <button data-api="out">Sign out</button> <button data-api="base">Server address</button>`:`<b>Preview (not connected)</b>: changes stay in this browser only. <button data-api="login">Sign in</button> <button data-api="base">Server address</button>`;
+ b.style.background=API.on?'#e8f0ff':'';}
+function showLogin(){let d=$('apilogin');if(d){d.style.display='flex';return}d=document.createElement('div');d.id='apilogin';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99';
+ d.innerHTML=`<form class="card" style="width:340px;display:grid;gap:8px"><h2>Sign in</h2><input id="lem" type="email" placeholder="Email" autocomplete="username" required><input id="lpw" type="password" placeholder="Password" autocomplete="current-password" required><span id="lerr" class="note"></span><div class="row"><button class="p" type="submit">Sign in</button><button type="button" data-api="close">Stay in preview</button></div></form>`;
+ document.body.append(d);d.querySelector('form').onsubmit=async e=>{e.preventDefault();try{const r=await call('POST','/login',{email:$('lem').value.trim(),password:$('lpw').value});API.tok=r.token;sessionStorage.setItem('lvap.tok',r.token);$('lpw').value='';d.style.display='none';await connect()}catch(x){$('lerr').textContent='Not signed in: '+x.message}}}
+function mapPosts(list){return list.flatMap(p=>(p.versions.length?p.versions:[{platform_id:'',caption:''}]).map((v,i)=>({id:'a'+p.id+'_'+i,api:p.id,b:p.brand_id in B?p.brand_id:S.brand,p:PNAME[v.platform_id]||v.platform_id,d:String(p.created_at||'').slice(0,10),t:'',x:(v.caption.split('\n').find(l=>l.trim())||p.title).slice(0,70),full:v.caption,s:SMAP[p.status]||p.status})))}
+async function pull(){const [me,posts,st]=await Promise.all([call('GET','/me'),call('GET','/posts'),call('GET','/settings')]);API.me=me;
+ S.posts=S.posts.filter(p=>!p.api).concat(mapPosts(posts));S.paused=!!st.emergency_stop;S.zero=st.zero_cost_mode!==false;S.role=me.role;
+ const can=x=>me.can.includes(x);
+ if(can('audit.read'))S.audit=(await call('GET','/audit')).map(a=>({at:a.at,who:a.user_id??'',brand:'',what:a.action+(a.target?' '+a.target:''),ok:a.ok}));
+ if(can('users.manage'))S.users=(await call('GET','/users')).map(u=>({id:u.id,n:u.email,r:u.role,s:u.active?'active':'suspended'}));
+ API.plat=await call('GET','/platforms')}
+async function connect(){try{await call('GET','/health');API.reach=true}catch(e){API.reach=false;API.on=false;banner();return}
+ if(!API.tok){API.on=false;banner();showLogin();return}
+ try{await pull();API.on=true}catch(e){API.on=false;toast('Server: '+e.message)}banner();render()}
+async function act(fn,ok){try{await fn();await pull();toast(ok);render()}catch(x){toast('Not done: '+x.message)}}
+const _platV=V.connect;V.connect=()=>_platV()+(API.on&&API.plat?`<div class="card scroll" style="margin-top:12px"><h2>Platforms on the server</h2><table><thead><tr><th>Platform</th><th>Cost</th><th>Auto publish</th><th>India</th><th>On</th></tr></thead><tbody>${API.plat.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cost_class)}</td><td>${p.auto_publish?'yes':'no'}</td><td>${p.india_ok?'yes':'no'}</td><td>${p.enabled?'yes':'no'}</td></tr>`).join('')}</tbody></table></div>`:'');
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.api){e.stopImmediatePropagation();if(d.api==='login')showLogin();if(d.api==='close')$('apilogin').style.display='none';
+  if(d.api==='out'){API.tok='';API.on=false;sessionStorage.removeItem('lvap.tok');S.posts=S.posts.filter(p=>!p.api);banner();render()}
+  if(d.api==='base'){const v=window.prompt('Autopilot server address (empty = this site)',API.base);if(v!==null){API.base=v.trim().replace(/\/$/,'');localStorage.setItem('lvap.api',API.base);connect()}}return}
+ if(!API.on)return;
+ const P=id=>S.posts.find(x=>x.id==id);
+ if(t.id==='estop'){e.stopImmediatePropagation();act(()=>call('POST','/emergency-stop',{on:!S.paused}),S.paused?'Resumed':'Everything paused');return}
+ if(d.ap&&P(d.ap)?.api){e.stopImmediatePropagation();act(()=>call('POST',`/posts/${P(d.ap).api}/approve`),'Approved');return}
+ if(d.sch&&P(d.sch)?.api){e.stopImmediatePropagation();const at=new Date(Date.now()+15*60000).toISOString().slice(0,19);act(()=>call('POST',`/posts/${P(d.sch).api}/schedule`,{run_at:at}).then(r=>toast(r.jobs_created+' job(s) made')),'Scheduled');return}
+ if(d.act==='toq'){e.stopImmediatePropagation();if(!gen.Instagram){toast('Write the post first');return}
+  const versions=Object.entries(gen).filter(([k])=>PMAP[k]&&API.plat?.some(p=>p.id===PMAP[k]&&p.india_ok)).map(([k,v])=>({platform_id:PMAP[k],caption:v}));
+  act(()=>call('POST','/posts',{brand_id:S.brand,title:($('topic').value.trim()||B[S.brand].pitch).slice(0,200),versions}),'Sent to approval').then(()=>{location.hash='approvals'});return}
+ if(d.act==='addu'){e.stopImmediatePropagation();const em=$('un').value.trim();const pw=window.prompt('Starting password for '+em+' (12+ characters). Give it to them yourself.');if(!em||!pw)return;
+  act(()=>call('POST','/users',{email:em,password:pw,role:$('ur').value}),'User added');return}
+},true);
+document.addEventListener('change',e=>{if(API.on&&e.target.id==='zc'){e.stopImmediatePropagation();act(()=>call('POST','/zero-cost-mode',{on:e.target.checked}),'Saved')}},true);
+const _users=V.users;V.users=()=>{let h=_users();if(API.on)h=h.replace('placeholder="Name"','placeholder="Email"');return h};
+
+route();connect();
 }
 </script>
 </body>

@@ -129,3 +129,19 @@ def test_audit_records_and_role_gate(env):
     assert "post.create" in acts and "login" in acts
     mk = login_as(c, h, "Marketing")
     assert c.get("/audit", headers=mk).status_code == 403
+
+
+def test_list_endpoints(env):
+    c, h, _ = env
+    pid = make_post(c, h)
+    posts = c.get("/posts", headers=h).json()
+    assert posts[0]["id"] == pid and posts[0]["versions"][0]["platform_id"] == "instagram"
+    assert c.get("/posts?status=approved", headers=h).json() == []
+    ap = c.get("/approvals", headers=h).json(); assert ap[0]["kind"] == "post" and ap[0]["ref_id"] == pid
+    assert c.get("/me", headers=h).json()["role"] == "Super Admin"
+    assert any(u["email"] == "owner@x.test" for u in c.get("/users", headers=h).json())
+    a = login_as(c, h, "Analyst")
+    assert c.get("/users", headers=a).status_code == 403
+    assert c.get("/posts", headers=a).status_code == 200
+    assert "post.approve" not in c.get("/me", headers=a).json()["can"]
+    assert c.get("/posts").status_code == 401
