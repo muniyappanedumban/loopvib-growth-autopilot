@@ -41,6 +41,10 @@ def check_pw(pw: str, stored: str) -> bool:
     return hmac.compare_digest(got.hex(), h)
 
 
+class RuleIn2(BaseModel):
+    on: bool
+
+
 def create_app(db_url=None):
     eng = db.make_engine(db_url)
     seed(eng)
@@ -448,6 +452,72 @@ def create_app(db_url=None):
             return app.state.writer(b.brand, b.topic[:300], b.city[:60], b.lang[:40], b.goal[:80], b.offer[:200])
         except ValueError as e:
             raise HTTPException(400, str(e))
+
+    # ---------- one-tap campaigns ----------
+    class AutoIn(BaseModel):
+        brand_id: str
+        goal: str = "More orders"
+        days: int = 7
+        posts_per_day: int = 1
+        platforms: list[str] = ["instagram", "facebook", "telegram"]
+        cities: list[str] = []
+        langs: list[str] = []
+        approval_mode: str = "each"
+        start: str = ""          # YYYY-MM-DD; empty = tomorrow (India time)
+
+    def _camp_out(c, r):
+        from server.planner import progress
+        d = {k: (str(v) if isinstance(v, (datetime,)) or hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
+        d["progress"] = progress(c, dict(r))
+        return d
+
+    @app.post("/campaigns-auto")
+    def new_auto(b: AutoIn, u=Depends(need("post.approve"))):
+        from datetime import date
+        if b.days not in (7, 30): raise HTTPException(400, "days must be 7 or 30")
+        if not 1 <= b.posts_per_day <= 4: raise HTTPException(400, "1-4 posts a day")
+        if b.approval_mode not in ("each", "auto_within_rules"): raise HTTPException(400, "approval_mode is each or auto_within_rules")
+        start = date.fromisoformat(b.start) if b.start else (datetime.utcnow() + timedelta(hours=5, minutes=30)).date() + timedelta(days=1)
+        with eng.begin() as c:
+            if not c.execute(select(db.brands.c.id).where(db.brands.c.id == b.brand_id)).first(): raise HTTPException(404, "unknown brand")
+            ok = {r[0] for r in c.execute(select(db.platforms.c.id).where(db.platforms.c.india_ok == True))}  # noqa: E712
+            bad = [p for p in b.platforms if p not in ok]
+            if bad or not b.platforms: raise HTTPException(400, f"platforms not allowed: {bad}")
+            cid = c.execute(db.campaigns_auto.insert().values(brand_id=b.brand_id, goal=b.goal[:80], start=start, days=b.days, posts_per_day=b.posts_per_day,
+                            platforms=b.platforms, cities=b.cities[:20], langs=b.langs[:10], status="running", approval_mode=b.approval_mode,
+                            made=0, created_by=u["id"])).inserted_primary_key[0]
+            audit(c, u["id"], "campaign_auto.start", cid, {"days": b.days, "mode": b.approval_mode})
+            return _camp_out(c, c.execute(select(db.campaigns_auto).where(db.campaigns_auto.c.id == cid)).mappings().first())
+
+    @app.get("/campaigns-auto")
+    def list_auto(u=Depends(need("read"))):
+        with eng.connect() as c:
+            return [_camp_out(c, r) for r in c.execute(select(db.campaigns_auto).order_by(db.campaigns_auto.c.id.desc())).mappings()]
+
+    def _camp_state(cid, frm, to, u, action):
+        with eng.begin() as c:
+            n = c.execute(update(db.campaigns_auto).where(db.campaigns_auto.c.id == cid, db.campaigns_auto.c.status == frm).values(status=to)).rowcount
+            if not n: raise HTTPException(409, f"campaign is not {frm}")
+            audit(c, u["id"], action, cid)
+        return {"id": cid, "status": to}
+
+    @app.post("/campaigns-auto/{cid}/pause")
+    def pause_auto(cid: int, u=Depends(need("post.approve"))):
+        return _camp_state(cid, "running", "paused", u, "campaign_auto.pause")
+
+    @app.post("/campaigns-auto/{cid}/resume")
+    def resume_auto(cid: int, u=Depends(need("post.approve"))):
+        return _camp_state(cid, "paused", "running", u, "campaign_auto.resume")
+
+    @app.post("/rules/publish-best-time")
+    def rule_publish(b: RuleIn2, u=Depends(need("settings.manage"))):
+        with eng.begin() as c:
+            if c.execute(select(db.settings.c.key).where(db.settings.c.key == "rule_publish_best_time")).first():
+                c.execute(update(db.settings).where(db.settings.c.key == "rule_publish_best_time").values(value=b.on))
+            else:
+                c.execute(db.settings.insert().values(key="rule_publish_best_time", value=b.on))
+            audit(c, u["id"], "rule.publish_best_time", detail={"on": b.on})
+        return {"rule_publish_best_time": b.on}
 
     # ---------- comment inbox ----------
     def _comment(r):

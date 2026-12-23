@@ -1,7 +1,7 @@
 """Database tables (PostgreSQL in production, SQLite in tests)."""
 import os
 from sqlalchemy import (MetaData, Table, Column, Integer, String, Text, DateTime, Boolean,
-                        ForeignKey, UniqueConstraint, JSON, create_engine, func)
+                        ForeignKey, UniqueConstraint, JSON, create_engine, func, Date)
 
 metadata = MetaData()
 
@@ -124,6 +124,24 @@ comments = Table("comments", metadata,
     Column("reply_ext_id", String(200)),
     Column("replied_at", DateTime),
     Column("replied_by", Integer))
+
+
+campaigns_auto = Table("campaigns_auto", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("brand_id", String(20), ForeignKey("brands.id"), nullable=False),
+    Column("goal", String(80), nullable=False),
+    Column("start", Date, nullable=False),
+    Column("days", Integer, nullable=False),                  # 7 or 30
+    Column("posts_per_day", Integer, nullable=False, default=1),
+    Column("platforms", JSON, nullable=False, default=list),
+    Column("cities", JSON, nullable=False, default=list),
+    Column("langs", JSON, nullable=False, default=list),
+    Column("status", String(20), nullable=False, default="running"),   # running | paused | done
+    Column("approval_mode", String(30), nullable=False, default="each"),  # each | auto_within_rules
+    Column("planned_until", Date),                             # last day drafts were made for
+    Column("made", Integer, nullable=False, default=0),
+    Column("created_by", Integer, ForeignKey("users.id")),
+    Column("created_at", DateTime, server_default=func.now()))
 
 
 def make_engine(url=None):
