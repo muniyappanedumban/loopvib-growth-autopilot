@@ -9,9 +9,9 @@
 <script>document.documentElement.dataset.theme=localStorage.getItem("lvap.theme")||"dark"</script>
 <style>
 /* Themes: dark (default), light, glass. All text pairs meet WCAG AA (≥4.5:1) on their panels. */
-:root{color-scheme:dark;--bg:#0b0a14;--bgimg:radial-gradient(900px 500px at 0% -10%,#5b4cf522,transparent 60%);--panel:#161427;--p2:#1d1a33;--line:#29263f;--ink:#f4f2ff;--mute:#a9a5c4;--link:#a99bff;--blue:#8a7dff;--blueInk:#fff;--prism:linear-gradient(125deg,#3d30e0,#5b4cf5 50%,#7c6cff);--sun:#ffc23d;--ok:#3fd6a4;--warn:#f0b35a;--bad:#ff6b7d;--info:#8fa8ff;--shadow:0 10px 30px -12px #00000080;--blur:none;--navbg:#13111f;--okbg:#0f3a2c;--okink:#d7fbef;--r:22px;--r2:16px;--soft:#ecebfe14}
-:root[data-theme=light]{color-scheme:light;--bg:#f6f5fb;--bgimg:none;--panel:#fff;--p2:#efedf8;--line:#e3e0ef;--ink:#0d0b1a;--mute:#5d5a72;--link:#4a3be0;--blue:#5b4cf5;--sun:#7a4a0c;--ok:#0a6448;--warn:#7a4a0c;--bad:#e0344a;--info:#3b6ef5;--shadow:0 10px 30px -12px #271a6e38;--navbg:#fff;--okbg:#dcf5ec;--okink:#0a4a36;--soft:#ecebfe}
-:root[data-theme=glass]{color-scheme:dark;--bg:#120f2e;--bgimg:radial-gradient(800px 600px at 85% 0%,#a99bff66,transparent 60%),radial-gradient(700px 600px at 0% 100%,#2bd9a844,transparent 60%),linear-gradient(125deg,#1d1460,#3d30e0 55%,#5b4cf5);--panel:rgba(22,18,52,.52);--p2:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--ink:#fbfaff;--mute:#d2cdf0;--link:#cfc6ff;--blue:#8a7dff;--blur:blur(20px) saturate(150%);--navbg:rgba(16,12,44,.58);--shadow:0 10px 40px -12px rgba(10,5,40,.6);--okbg:rgba(15,70,52,.85);--okink:#e6fff6;--soft:rgba(255,255,255,.1)}
+:root{color-scheme:dark;--bg:#0b0a14;--bgimg:radial-gradient(900px 500px at 0% -10%,#5b4cf522,transparent 60%);--panel:#161427;--p2:#1d1a33;--line:#29263f;--ink:#f4f2ff;--mute:#a9a5c4;--link:#a99bff;--blue:#8a7dff;--blueInk:#fff;--prism:linear-gradient(125deg,#3d30e0,#5b4cf5 50%,#6656f0);--sun:#ffc23d;--ok:#3fd6a4;--warn:#f0b35a;--bad:#ff6b7d;--info:#8fa8ff;--shadow:0 10px 30px -12px #00000080;--blur:none;--navbg:#13111f;--okbg:#0f3a2c;--okink:#d7fbef;--r:22px;--r2:16px;--soft:#ecebfe14}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f5fb;--bgimg:none;--panel:#fff;--p2:#efedf8;--line:#e3e0ef;--ink:#0d0b1a;--mute:#5d5a72;--link:#4a3be0;--blue:#5b4cf5;--sun:#7a4a0c;--ok:#0a6448;--warn:#7a4a0c;--bad:#c22a40;--info:#2f5fd6;--shadow:0 10px 30px -12px #271a6e38;--navbg:#fff;--okbg:#dcf5ec;--okink:#0a4a36;--soft:#ecebfe}
+:root[data-theme=glass]{color-scheme:dark;--bg:#120f2e;--bgimg:radial-gradient(800px 600px at 85% 0%,#a99bff66,transparent 60%),radial-gradient(700px 600px at 0% 100%,#2bd9a844,transparent 60%),linear-gradient(125deg,#1d1460,#3d30e0 55%,#5b4cf5);--panel:rgba(22,18,52,.52);--p2:rgba(255,255,255,.09);--line:rgba(255,255,255,.18);--ink:#fbfaff;--mute:#d2cdf0;--link:#cfc6ff;--blue:#b3a9ff;--bad:#ff8a98;--blur:blur(20px) saturate(150%);--navbg:rgba(16,12,44,.58);--shadow:0 10px 40px -12px rgba(10,5,40,.6);--okbg:rgba(15,70,52,.85);--okink:#e6fff6;--soft:rgba(255,255,255,.1)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg) var(--bgimg) fixed;color:var(--ink);font:15px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -24,7 +24,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.85}
 button{background:var(--p2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s,transform .05s}
 button:hover{border-color:var(--blue)}button:active{transform:translateY(1px)}
 button.p{background:var(--prism);border-color:transparent;box-shadow:0 8px 20px -10px #5b4cf5aa;color:var(--blueInk);font-weight:600}
-button.stop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+button.stop{background:#c22a40;border-color:#c22a40;color:#fff;font-weight:700}
 :root[data-theme=light] button.stop{color:#fff}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 a{color:var(--link)}
@@ -571,7 +571,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-tr]
 addEventListener('hashchange',()=>{TR.d=null;TR.rep=null});
 document.addEventListener('change',async e=>{const t=e.target.dataset.trdec;if(!t||!API.on)return;e.stopImmediatePropagation();try{await call('POST','/trend-items/'+t,{decision:e.target.value});toast('Saved')}catch(x){toast('Not done: '+x.message)}},true);
 /* Look: themes, collapsible groups, mobile drawer, KPI trend lines (real job data only) */
-const TILE=['#5b4cf5','#7c6cff','#2bd9a8','#ff6a4d','#3b6ef5','#c2410c','#0a8a64','#8a5cf6'];
+const TILE=['#5b4cf5','#c2410c','#2f5fd6','#0a6448','#7a3fd1','#b8213a','#0e7490','#4a3be0'];
 const SHUT=new Set(JSON.parse(localStorage.getItem('lvap.shut')||'[]'));
 function applyTheme(t){if(!['dark','light','glass'].includes(t))t='dark';document.documentElement.dataset.theme=t;localStorage.setItem('lvap.theme',t);document.querySelectorAll('[data-th]').forEach(b=>{b.classList.toggle('on',b.dataset.th===t);b.setAttribute('aria-pressed',b.dataset.th===t)})}
 applyTheme(localStorage.getItem('lvap.theme'));
@@ -714,7 +714,7 @@ V.learn=()=>{if(!API.on)return needSign('Learn Route');const b=DN.biz,D=DN.d;
  if(!D['lp'+b]){Promise.all([dnGet('lp'+b,`/admin/${b}/learn/places`),dnGet('lc'+b,`/admin/${b}/learn/categories`),dnGet('ls'+b,`/admin/${b}/learn/stats`),dnGet('lr'+b,`/admin/${b}/learn/reports`),dnGet('sw'+b,`/admin/${b}/switches`)]).then(render);return dnBar()+'<div class="card">Loading…</div>'}
  const P=D['lp'+b],C=D['lc'+b]||[],St=D['ls'+b]||{},R=D['lr'+b]||[],on=(D['sw'+b]||[]).some(s=>s.scope==='module'&&s.key==='learn'&&s.on);
  const cn=id=>(C.find(c=>c.id===id)||{}).name||'';
- return dnBar()+`${on?'':`<div class="banner" style="display:block;background:var(--warn);color:#1b1400">Learn Route is OFF for ${BIZN[b]}: people cannot see it. Turn it on in Switches when the listings are ready.</div>`}
+ return dnBar()+`${on?'':`<div class="banner" style="display:block;background:#f0b35a;color:#1b1400">Learn Route is OFF for ${BIZN[b]}: people cannot see it. Turn it on in Switches when the listings are ready.</div>`}
  <div class="grid g4">${[['Published',St.published],['Drafts',St.drafts],['Verified',St.verified],['Broken links',St.broken_links],['Open reports',St.open_reports],['Saved by people',St.saves]].map(([l,v])=>`<div class="card stat"><span class="mute">${l}</span><b>${v??0}</b></div>`).join('')}</div>
  <div class="grid g2" style="margin-top:16px"><div class="card"><h2>Add a place or course</h2><div class="grid g2" style="gap:8px;margin-top:8px">
  <input id="lp_n" placeholder="Name"><select id="lp_k">${LKIND.map(k=>`<option>${k}</option>`).join('')}</select><select id="lp_c"><option value="">No category</option>${C.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
@@ -734,7 +734,7 @@ V.learn=()=>{if(!API.on)return needSign('Learn Route');const b=DN.biz,D=DN.d;
 V.chat=()=>{if(!API.on)return needSign('Chat');const b=DN.biz,D=DN.d;
  if(!D['ci'+b]){Promise.all([dnGet('ci'+b,`/admin/${b}/chat?`+new URLSearchParams(DN.cf||{})),dnGet('cs'+b,`/admin/${b}/chat-stats`),dnGet('ct'+b,`/admin/${b}/chat-templates`),dnGet('cr'+b,`/admin/${b}/chat-reports`),dnGet('sw'+b,`/admin/${b}/switches`)]).then(render);return dnBar()+'<div class="card">Loading…</div>'}
  const I=D['ci'+b],St=D['cs'+b]||{},T=D['ct'+b]||[],R=D['cr'+b]||[],on=(D['sw'+b]||[]).some(s=>s.scope==='module'&&s.key==='chat'&&s.on),cv=DN.conv;
- return dnBar()+`${on?'':`<div class="banner" style="display:block;background:var(--warn);color:#1b1400">Chat is OFF for ${BIZN[b]}. Turn it on in Switches.</div>`}
+ return dnBar()+`${on?'':`<div class="banner" style="display:block;background:#f0b35a;color:#1b1400">Chat is OFF for ${BIZN[b]}. Turn it on in Switches.</div>`}
  <div class="grid g4">${[['Open',St.open],['Assigned',St.assigned],['Escalated',St.escalated],['Resolved',St.resolved],['Open reports',St.reports]].map(([l,v])=>`<div class="card stat"><span class="mute">${l}</span><b>${v??0}</b></div>`).join('')}</div>
  <div class="grid g2" style="margin-top:16px"><div class="card"><div class="row"><select id="cf_k" style="flex:1"><option value="">All kinds</option>${['support','order','ride','direct'].map(k=>`<option ${DN.cf?.kind===k?'selected':''}>${k}</option>`).join('')}</select><select id="cf_s" style="flex:1"><option value="">Any status</option>${['open','assigned','escalated','resolved'].map(k=>`<option ${DN.cf?.status===k?'selected':''}>${k}</option>`).join('')}</select><input id="cf_q" placeholder="Subject or order/ride id" value="${esc(DN.cf?.q||'')}" style="flex:2"><button data-cn="filter">Show</button></div>
  ${Array.isArray(I)&&I.length?`<table style="margin-top:8px"><tbody>${I.map(x=>`<tr ${DN.open===x.id?'style="background:var(--soft)"':''}><td><button data-cn="open" data-id="${x.id}" style="all:unset;cursor:pointer"><b>${esc(x.subject||x.kind+' '+x.ref)}</b><br><span class="note">${x.kind}${x.ref?' · '+esc(x.ref):''} · ${x.people.join(', ')} · ${x.messages} messages</span></button></td><td><span class="tag ${x.status==='resolved'?'st0':x.status==='escalated'?'st4':'st2'}">${x.status}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:8px">No conversations here.</div>'}</div>
