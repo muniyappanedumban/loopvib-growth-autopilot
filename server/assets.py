@@ -173,7 +173,16 @@ def ollama_write(brand, topic, city, lang, goal, offer, url=None, timeout=60):
     if not url:
         return None
     b = _brand(brand)
-    prompt = (f"You write social media posts for {b['name']}: {b['pitch']}\nTopic: {topic}\nCity: {city}\nLanguage: {lang}\nGoal: {goal}\nOffer: {offer or 'none'}\n"
+    known = ""
+    if os.environ.get("AUTOPILOT_DB_URL"):
+        try:
+            from backend.app import db as _db
+            from . import knowledge
+            known = knowledge.facts(_db.make_engine(os.environ["AUTOPILOT_DB_URL"]), brand, topic)
+        except Exception:
+            known = ""
+    facts_line = (f"What our own pages say about {b['name']} (use only these facts; never state a price or plan unless it is in the Offer):\n{known}\n" if known else "")
+    prompt = (f"You write social media posts for {b['name']}: {b['pitch']}\n{facts_line}Topic: {topic}\nCity: {city}\nLanguage: {lang}\nGoal: {goal}\nOffer: {offer or 'none'}\n"
               f"Write like a real person from {city} talking to friends in 2027: short lines, everyday words, {lang} the way people actually type it "
               "(Roman script is fine), one or two emoji, at most five hashtags. No corporate words.\n"
               f"Rules: no invented numbers, no promises like 'guaranteed' or '100%', no 'free forever', honest and short. Use some of these tags: {' '.join(b['hashtags'])}.\n"
