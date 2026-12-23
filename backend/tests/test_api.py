@@ -209,3 +209,22 @@ def test_login_throttle(env):
     for _ in range(5):
         assert c.post("/login", json={"email": "owner@x.test", "password": "wrong-wrong-wrong"}).status_code == 401
     assert c.post("/login", json={"email": "owner@x.test", "password": PW}).status_code == 429
+
+
+def test_reports_daily_csv(env):
+    c, h, third = env
+    eng = getattr(third, "state", None) and third.state.eng or third
+    from sqlalchemy import update as _u
+    from datetime import datetime as _dt, timedelta as _td
+    pid = make_post(c, h); c.post(f"/posts/{pid}/approve", headers=h)
+    c.post(f"/posts/{pid}/schedule", json={"run_at": "2030-01-01T10:00:00"}, headers=h)
+    jid = c.get("/jobs", headers=h).json()[0]["id"]
+    with eng.begin() as k:
+        k.execute(_u(db.publishing_jobs).values(run_at=_dt.utcnow() - _td(hours=2), status="posted"))
+        k.execute(db.analytics_snapshots.insert(), [{"job_id": jid, "metric": "views", "value": 5, "source": "t", "at": _dt.utcnow() - _td(hours=1)},
+                                                    {"job_id": jid, "metric": "views", "value": 9, "source": "t", "at": _dt.utcnow()}])
+    r = c.get("/reports?period=daily", headers=h).json()
+    assert r["rows"][0]["posted"] == 1 and r["rows"][0]["metrics"] == {"views": 9}
+    csv_ = c.get("/reports?period=daily&fmt=csv", headers=h)
+    assert csv_.headers["content-type"].startswith("text/csv") and csv_.text.splitlines()[0].endswith("views")
+    assert c.get("/reports?period=yearly", headers=h).status_code == 422

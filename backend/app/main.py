@@ -604,6 +604,42 @@ def create_app(db_url=None):
             audit(c, u["id"], "trends.calendar", detail={"days": len(days)})
         return {"days": len(days)}
 
+    @app.get("/reports")
+    def reports(period: str = "weekly", fmt: str = "json", u=Depends(need("read"))):
+        """Per brand and platform: jobs in the window by run_at, and the latest real value of each metric per job (never estimated)."""
+        days = {"daily": 1, "weekly": 7, "monthly": 30}.get(period)
+        if not days:
+            raise HTTPException(422, "period is daily, weekly or monthly")
+        end = datetime.utcnow(); start = end - timedelta(days=days)
+        j, v, p, a = db.publishing_jobs, db.post_versions, db.posts, db.connected_accounts
+        rows, by_job = {}, {}
+        with eng.connect() as c:
+            for r in c.execute(select(j.c.id, j.c.status, p.c.brand_id, a.c.platform_id).select_from(
+                    j.join(v, v.c.id == j.c.version_id).join(p, p.c.id == v.c.post_id).join(a, a.c.id == j.c.account_id))
+                    .where(j.c.run_at >= start, j.c.run_at <= end)):
+                k = (r.brand_id, r.platform_id)
+                row = rows.setdefault(k, {"brand": r.brand_id, "platform": r.platform_id, "jobs": 0, "posted": 0, "failed": 0, "metrics": {}})
+                row["jobs"] += 1; row["posted"] += r.status == "posted"; row["failed"] += r.status == "failed"
+                by_job[r.id] = k
+            if by_job:
+                s_ = db.analytics_snapshots; latest = {}
+                for r in c.execute(select(s_.c.job_id, s_.c.metric, s_.c.value, s_.c.at).where(s_.c.job_id.in_(list(by_job))).order_by(s_.c.at)):
+                    latest[(r.job_id, r.metric)] = r.value
+                for (jid, m), val in latest.items():
+                    mm = rows[by_job[jid]]["metrics"]; mm[m] = mm.get(m, 0) + val
+        out = sorted(rows.values(), key=lambda x: (x["brand"], x["platform"]))
+        if fmt == "csv":
+            import csv, io
+            from fastapi.responses import Response
+            ms = sorted({m for r in out for m in r["metrics"]})
+            buf = io.StringIO(); w = csv.writer(buf)
+            w.writerow(["brand", "platform", "jobs", "posted", "failed"] + ms)
+            for r in out:
+                w.writerow([r["brand"], r["platform"], r["jobs"], r["posted"], r["failed"]] + [r["metrics"].get(m, "") for m in ms])
+            return Response(buf.getvalue(), media_type="text/csv",
+                            headers={"Content-Disposition": f'attachment; filename="report-{period}-{end:%Y%m%d}.csv"'})
+        return {"period": period, "from": start.isoformat(), "to": end.isoformat(), "rows": out}
+
     @app.get("/jobs/{jid}/insights")
     def job_insights(jid: int, u=Depends(need("read"))):
         """Real numbers only: one point per metric per sync; a metric the platform did not give is absent, never 0."""

@@ -100,7 +100,7 @@ const NAV=[
 ['Growth',[['ads','Advertising manager',4],['billing','Ad accounts, budgets, ledger',2],['campaigns','Campaigns',1],['pagegrowth','Page growth',3],['zones','Location and zones',1],['competitors','Competitor intelligence',2],['reach','Reach targets 1M–100M',2],['modes','Zone start and spread modes',2],['audio','Trending videos and audio',3],['publishall','Create once, publish everywhere',2],['comments','Comment reply assistant',1],['viral','Viral engine and post timeline',2],['followers','Followers and engagement',2],['share','Group share messages',1],['algo','Platform algorithm guide',2],['inapp','LoopVib in-app ads',2],['installs','Install funnel',2]]],
 ['One India',[['langs','22 languages',2],['festivals','Festival calendar',3],['brand','Brand rules',2],['creators','Regional creators',2],['access','Voice and accessibility',2]]],
 ['People',[['leads','Leads',1],['customers','Customer acquisition',2],['drivers','Driver acquisition',2],['vendors','Vendor and restaurant acquisition',2],['inbox','Customer inbox',2],['autoreply','Auto-reply manager',1]]],
-['Numbers',[['analytics','Analytics',2],['profit','Profitability',3],['costs','Cost and zero-cost mode',1],['models','Model manager',1]]],
+['Numbers',[['analytics','Analytics',2],['reports','Reports',1],['profit','Profitability',3],['costs','Cost and zero-cost mode',1],['models','Model manager',1]]],
 ['Control',[['rules','Automation rules',1],['users','Users and roles',2],['integrations','Integrations',2],['audit','Audit log',1],['health','System health',2],['settings','Settings',1],['status','Build status report',0]]]];
 const ALL=NAV.flatMap(g=>g[1]);
 const F={
@@ -131,6 +131,7 @@ drivers:[['Driver funnel for Dendo and Nxa Ride',2],['Never auto-approves a driv
 vendors:[['Restaurant partner funnel for Dendo',2]],
 inbox:[['One list for comments and messages',3],['Assign to staff, escalate complaints',3]],
 autoreply:[['FAQ answers per brand',1],['Complaints, refunds and payments always go to a person',1],['Live replies on Instagram',4]],
+reports:[['Daily, weekly, monthly per brand and platform',1],['CSV export from real platform numbers',1]],
 analytics:[['Enter or import numbers, bars per platform',1],['Day/week/month comparison',3],['CSV export',1]],
 profit:[['Cost per lead, registration, install, order; ROI',3],['Needs real spend and revenue data',4]],
 costs:[['ZERO_COST_MODE switch: blocks every paid service',1],['Cost class per platform (free API, free with approval, partner, paid, manual)',1],['Paid service only after admin yes, logged',1],['Existing AWS costs shown separately, not hidden',1],['Open-source tools checked for licence first',2]],
@@ -497,6 +498,25 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-ag]
   else if(d.ag==='toggle'){await call('POST','/agent/agents/'+encodeURIComponent(d.aid),{on:d.on==='1'});toast('Saved')}
   await agPull();render()}catch(x){toast('Not done: '+x.message)}},true);
 const _agConnect=connect;connect=async()=>{await _agConnect();if(API.on){await agPull();render()}agTick()};
+/* Trend research -> /trends ; Reports -> /reports */
+const TR={d:null,rep:null,per:'weekly'};
+async function trPull(){try{if(cur==='trends')TR.d=await call('GET','/trends');if(cur==='reports')TR.rep=await call('GET','/reports?period='+TR.per)}catch(e){toast('Server: '+e.message)}}
+const _vTr=V.trends;V.trends=()=>{if(!API.on)return _vTr();const d=TR.d;if(!d){trPull().then(render);return '<div class="card">Loading…</div>'}
+ return `<div class="grid g2"><div class="card"><h2>Today (${esc(d.today)})</h2><div style="font-size:18px;margin:6px 0">${d.occasion?esc(d.occasion):'No occasion today'}</div>
+ <h2 style="margin-top:12px">Ideas from YouTube India, most popular</h2>${d.youtube_in.length?`<table><thead><tr><th>Title</th><th>Channel</th><th>Tags</th></tr></thead><tbody>${d.youtube_in.map(y=>`<tr><td>${esc(y.title)}</td><td>${esc(y.channel)}</td><td>${esc(y.tags.join(', '))}</td></tr>`).join('')}</tbody></table><div class="mute">Ideas only: posts never copy them.</div>`:'<div class="note">Needs a free YouTube key (youtube_api_key in the secret marketing-autopilot/trends). Nothing is shown until it is set.</div>'}</div>
+ <div class="card"><h2>Festival and occasion calendar</h2><div class="mute">One per line: YYYY-MM-DD Name. Moving festivals change every year, so enter this year's dates.</div><textarea id="trcal" rows="10" style="width:100%;margin-top:6px">${esc(d.calendar.map(x=>x.date+' '+x.name).join('\n'))}</textarea><button class="p" data-tr="save" style="margin-top:6px">Save calendar</button></div>
+ <div class="card"><h2>Languages (${d.languages.length})</h2><table><thead><tr><th>Language</th><th>Native</th><th>Opening line</th></tr></thead><tbody>${d.languages.map(l=>`<tr><td>${esc(l.name)}</td><td>${esc(l.native)}</td><td>${l.checked_hook?'checked':'neutral emoji'}</td></tr>`).join('')}</tbody></table></div></div>`};
+V.reports=()=>{if(!API.on)return `<div class="card"><h2>Reports</h2><div class="note">Sign in to the Autopilot server to see reports.</div></div>`;const r=TR.rep;if(!r){trPull().then(render);return '<div class="card">Loading…</div>'}
+ const ms=[...new Set(r.rows.flatMap(x=>Object.keys(x.metrics)))].sort();
+ return `<div class="card"><div class="row sp"><h2>Reports</h2><div class="row">${['daily','weekly','monthly'].map(p=>`<button ${TR.per===p?'class="p"':''} data-tr="per" data-p="${p}">${p[0].toUpperCase()+p.slice(1)}</button>`).join('')}<button data-tr="csv">Download CSV</button></div></div>
+ <div class="mute">${esc(r.from.slice(0,16))} to ${esc(r.to.slice(0,16))} (UTC). Real platform numbers only; empty means the platform gave none.</div>
+ ${r.rows.length?`<table><thead><tr><th>Brand</th><th>Platform</th><th>Jobs</th><th>Posted</th><th>Failed</th>${ms.map(m=>`<th>${esc(m)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(x=>`<tr><td>${esc(x.brand)}</td><td>${esc(x.platform)}</td><td>${x.jobs}</td><td>${x.posted}</td><td>${x.failed}</td>${ms.map(m=>`<td>${x.metrics[m]??''}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="note">No jobs in this period.</div>'}</div>`};
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-tr]');if(!el||!API.on)return;e.stopImmediatePropagation();const d=el.dataset;
+ try{if(d.tr==='save'){const days=document.getElementById('trcal').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s+(.+)$/);if(!m)throw new Error('Bad line: '+l);return {date:m[1],name:m[2]}});const r=await call('POST','/trends/calendar',{days});toast('Saved '+r.days+' days');TR.d=null}
+  else if(d.tr==='per'){TR.per=d.p;TR.rep=null}
+  else if(d.tr==='csv'){const r=await fetch(API.base+'/reports?fmt=csv&period='+TR.per,{headers:{Authorization:'Bearer '+API.tok}});if(!r.ok)throw new Error(r.status);const u=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=u;a.download='report-'+TR.per+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  render()}catch(x){toast('Not done: '+x.message)}},true);
+addEventListener('hashchange',()=>{TR.d=null;TR.rep=null});
 route();connect();
 }
 </script>
