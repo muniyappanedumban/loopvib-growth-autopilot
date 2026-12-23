@@ -284,6 +284,11 @@ def create_app(db_url=None):
     @app.post("/posts/{pid}/approve")
     def approve(pid: int, u=Depends(need("post.approve"))):
         with eng.begin() as c:
+            bad = [r.id for r in c.execute(select(db.content_assets.c.id, db.content_assets.c.meta).join(
+                db.post_versions, db.post_versions.c.asset_id == db.content_assets.c.id).where(db.post_versions.c.post_id == pid))
+                if (r.meta or {}).get("status") in ("rejected", "failed", "processing")]
+            if bad:
+                raise HTTPException(409, f"media not ready or rejected: {bad}")
             n = c.execute(update(db.posts).where(db.posts.c.id == pid, db.posts.c.status == "awaiting_approval")
                           .values(status="approved", approved_by=u["id"])).rowcount
             if not n:
@@ -428,6 +433,152 @@ def create_app(db_url=None):
         with eng.begin() as c:
             audit(c, u["id"], "asset.upload" if created else "asset.duplicate", row["id"], {"bytes": size})
         return {"id": row["id"], "kind": row["kind"], "storage_key": row["storage_key"], "sha256": row["sha256"], "meta": row["meta"], "duplicate": not created}
+
+    # ---------- Video Library (server/library.py) ----------
+    class UpStart(BaseModel):
+        brand: str; filename: str; size: int
+
+    def _brand_ok(brand):
+        with eng.connect() as c:
+            if not c.execute(select(db.brands.c.id).where(db.brands.c.id == brand)).first():
+                raise HTTPException(404, "unknown brand")
+
+    @app.post("/uploads")
+    def up_start(b: UpStart, u=Depends(need("post.write"))):
+        from server import library, assets
+        _brand_ok(b.brand)
+        try:
+            return library.start(b.brand, b.filename, b.size, u["id"])
+        except assets.TooBig as e:
+            raise HTTPException(413, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.get("/uploads/{uid}")
+    def up_status(uid: str, u=Depends(need("post.write"))):
+        from server import library
+        try:
+            return library.status(uid)
+        except LookupError:
+            raise HTTPException(404, "no such upload")
+
+    @app.put("/uploads/{uid}")
+    async def up_put(uid: str, offset: int, request: Request, u=Depends(need("post.write"))):
+        from server import library
+        data = await request.body()
+        try:
+            return library.put(uid, offset, data)
+        except LookupError:
+            raise HTTPException(404, "no such upload")
+        except library.Offset as e:
+            raise HTTPException(409, {"received": e.received})
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/uploads/{uid}/finish")
+    def up_finish(uid: str, u=Depends(need("post.write"))):
+        from server import library, assets
+        try:
+            row, created = library.finish(eng, uid, s3=_s3())
+        except LookupError:
+            raise HTTPException(404, "no such upload")
+        except library.Offset as e:
+            raise HTTPException(409, {"received": e.received})
+        except assets.TooBig as e:
+            raise HTTPException(413, str(e))
+        except IOError as e:
+            raise HTTPException(502, str(e))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.upload" if created else "asset.duplicate", row["id"])
+        return {**library.row_out(row), "duplicate": not created}
+
+    @app.get("/library")
+    def lib_list(brand: str = "", q: str = "", kind: str = "", status: str = "", folder: str = "", tag: str = "",
+                 archived: bool = False, u=Depends(need("read"))):
+        from server import library
+        return library.listing(eng, brand, q, kind, status, folder, tag, archived)
+
+    @app.get("/library/usage")
+    def lib_usage(u=Depends(need("read"))):
+        from server import library
+        return library.usage(eng)
+
+    @app.get("/library/{aid}")
+    def lib_one(aid: int, u=Depends(need("read"))):
+        from server import library
+        with eng.connect() as c:
+            r = c.execute(select(db.content_assets).where(db.content_assets.c.id == aid)).mappings().first()
+            if not r:
+                raise HTTPException(404, "no such asset")
+            kids = [library.row_out(k) for k in c.execute(select(db.content_assets)).mappings() if (k["meta"] or {}).get("parent") == aid]
+        return {**library.row_out(r), "versions": kids, "used_in": library.used_in(eng, aid),
+                "file": library.sign(aid, "file"), "thumb": library.sign(aid, "thumb")}
+
+    class LibEdit(BaseModel):
+        title: str | None = None; tags: list[str] | None = None; folder: str | None = None; campaign: str | None = None
+        language: str | None = None; rights: str | None = None; attribution: str | None = None
+
+    @app.post("/library/{aid}/edit")
+    def lib_edit(aid: int, b: LibEdit, u=Depends(need("post.write"))):
+        from server import library
+        try:
+            out = library.edit(eng, aid, b.model_dump())
+        except LookupError:
+            raise HTTPException(404, "no such asset")
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.edit", aid, {k: v for k, v in b.model_dump().items() if v is not None})
+        return out
+
+    class LibStatus(BaseModel):
+        status: str; comment: str = ""
+
+    @app.post("/library/{aid}/status")
+    def lib_status(aid: int, b: LibStatus, u=Depends(need("post.write"))):
+        from server import library
+        if b.status in ("approved", "rejected") and u["role"] not in PERMS["post.approve"]:
+            raise HTTPException(403, "only an approver can approve or reject")
+        try:
+            out = library.set_status(eng, aid, b.status, u["id"], b.comment)
+        except LookupError:
+            raise HTTPException(404, "no such asset")
+        except ValueError as e:
+            raise HTTPException(409, str(e))
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.status", aid, {"status": b.status})
+        return out
+
+    class LibArchive(BaseModel):
+        ids: list[int]; on: bool = True
+
+    @app.post("/library/archive")
+    def lib_archive(b: LibArchive, u=Depends(need("post.write"))):
+        from server import library
+        done, refused = [], {}
+        for aid in b.ids[:200]:
+            try:
+                library.archive(eng, aid, b.on); done.append(aid)
+            except (LookupError, ValueError) as e:
+                refused[aid] = str(e)
+        with eng.begin() as c:
+            audit(c, u["id"], "asset.archive" if b.on else "asset.restore", ",".join(map(str, done)), {"refused": refused})
+        return {"done": done, "refused": refused}
+
+    @app.get("/media/{aid}/{what}")
+    def media_file(aid: int, what: str, exp: int, sig: str):
+        """Signed, expiring link (15 min), so a <video> tag can play it without the sign-in token."""
+        from server import library
+        from fastapi.responses import FileResponse
+        if what not in ("file", "thumb") or not library.check_sig(aid, what, exp, sig):
+            raise HTTPException(403, "link expired or not valid")
+        try:
+            path, ctype = library.file_path(eng, aid, what)
+        except LookupError as e:
+            raise HTTPException(404, str(e))
+        except Exception:
+            raise HTTPException(500, "could not make the preview")
+        return FileResponse(path, media_type=ctype, headers={"Cache-Control": "private, max-age=600"})
 
     class VersionsIn(BaseModel):
         platforms: list[str]

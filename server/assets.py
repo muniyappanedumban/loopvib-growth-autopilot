@@ -64,6 +64,14 @@ def _store(eng, brand, path, kind, ext, meta, s3=None):
     if s3:
         s3.upload_file(dest, os.environ["MEDIA_BUCKET"], key, ExtraArgs={"ContentType": "video/mp4" if kind == "video" else "image/jpeg"})
         meta["s3"] = f"s3://{os.environ['MEDIA_BUCKET']}/{key}"
+        meta["stored"] = "cloud-sent"
+        if hasattr(s3, "head_object"):   # stored only when the bucket confirms the same size
+            got = s3.head_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key).get("ContentLength")
+            if got != os.path.getsize(dest):
+                raise IOError(f"cloud copy not confirmed ({got} of {os.path.getsize(dest)} bytes)")
+            meta["stored"] = "cloud-verified"
+    else:
+        meta["stored"] = "server-only"
     try:
         with eng.begin() as c:
             aid = c.execute(db.content_assets.insert().values(brand_id=brand, kind=kind, storage_key=key, sha256=sha, meta=meta)).inserted_primary_key[0]
