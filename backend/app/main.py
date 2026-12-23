@@ -301,6 +301,15 @@ def create_app(db_url=None):
             rows = c.execute(select(db.audit_log).order_by(db.audit_log.c.id.desc()).limit(min(limit, 1000))).mappings()
             return [dict(r) | {"at": str(r["at"])} for r in rows]
 
+    page = os.path.join(os.path.dirname(__file__), "..", "..", "index.html")
+
+    @app.get("/", include_in_schema=False)
+    def admin_page():
+        """Admin page on the same origin as the API."""
+        from fastapi.responses import FileResponse
+        return FileResponse(page, media_type="text/html",
+                            headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
+
     @app.get("/health")
     def health():
         with eng.connect() as c:

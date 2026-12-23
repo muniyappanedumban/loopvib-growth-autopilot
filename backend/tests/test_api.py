@@ -145,3 +145,9 @@ def test_list_endpoints(env):
     assert c.get("/posts", headers=a).status_code == 200
     assert "post.approve" not in c.get("/me", headers=a).json()["can"]
     assert c.get("/posts").status_code == 401
+
+
+def test_admin_page_served(env):
+    c, _, _ = env
+    r = c.get("/")
+    assert r.status_code == 200 and "LoopVib Autopilot" in r.text and r.headers["x-frame-options"] == "DENY"
