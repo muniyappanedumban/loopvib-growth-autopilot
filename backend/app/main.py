@@ -999,6 +999,38 @@ def create_app(db_url=None):
             c.execute(select(1))
         return {"ok": True}
 
+    # ---------- Dendo and NexaRide: Learn Route + Chat (one shared switch board) ----------
+    from . import feature, learn, chat
+    app.include_router(learn.router(eng, current_user, need))
+    app.include_router(chat.router(eng, current_user, need))
+
+    class SwitchIn(BaseModel):
+        scope: str; key: str = ""; on: bool
+
+    @app.get("/admin/{biz}/switches")
+    def get_switches(biz: str, u=Depends(need("read"))):
+        with eng.connect() as c:
+            return feature.list_switches(c, biz)
+
+    @app.post("/admin/{biz}/switches")
+    def put_switch(biz: str, b: SwitchIn, u=Depends(need("settings.manage"))):
+        with eng.begin() as c:
+            feature.set_switch(c, biz, b.scope, b.key, b.on, u["id"])
+            return feature.list_switches(c, biz)
+
+    class TestMember(BaseModel):
+        role: str = "customer"; zone: str = ""
+
+    @app.post("/admin/{biz}/test-member")
+    def test_member(biz: str, b: TestMember, u=Depends(need("settings.manage"))):
+        """A clearly marked test person (member test:<n>) to check flows before the apps connect."""
+        from .member import mint, ROLES
+        if biz not in feature.BIZ or b.role not in ROLES: raise HTTPException(422, "business dendo|nxa and role customer|driver|vendor")
+        ref = f"test:{u['id']}-{b.role}"
+        with eng.begin() as c:
+            audit(c, u["id"], "member.test_token", f"{biz}:{ref}")
+        return {"member": ref, "token": mint(biz, ref, b.role, b.zone)}
+
     return app
 
 
